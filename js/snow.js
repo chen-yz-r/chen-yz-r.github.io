@@ -30,9 +30,10 @@
   var elapsed = 0;
   var resizeTimer = 0;
 
+  // 亮色：偏冷的墨灰，在米白纸面上清晰可见；暗色：暖白，像月光里的雪
   var PALETTE = {
-    light: { rgb: '116, 106, 90', min: 0.12, max: 0.36 },
-    dark: { rgb: '245, 240, 229', min: 0.30, max: 0.82 }
+    light: { rgb: '48, 62, 80', min: 0.34, max: 0.80 },
+    dark: { rgb: '250, 246, 236', min: 0.50, max: 0.96 }
   };
 
   function isDark() {
@@ -40,26 +41,28 @@
   }
 
   function createFlake(initial) {
-    var depth = Math.random();
-    var speed = 0.72 + depth * 0.28;
+    // 让远近分布更均匀，大雪花不会太少
+    var depth = Math.pow(Math.random(), 0.75);
+    var speed = 0.8 + Math.random() * 0.4;
+    var radius = 1.1 + depth * 3.1;
     return {
-      x: Math.random() * (W + 80) - 40,
-      y: initial ? Math.random() * H : -12 - Math.random() * 30,
-      r: 0.7 + depth * 2.2,
-      vy: (15 + depth * 42) * speed,
-      vx: -5 + Math.random() * 10,
-      sway: 7 + depth * 17,
+      x: Math.random() * (W + 120) - 60,
+      y: initial ? Math.random() * H : -14 - Math.random() * 40,
+      r: radius,
+      vy: (26 + depth * 66) * speed,
+      vx: -10 + Math.random() * 20,
+      sway: 10 + depth * 24,
       phase: Math.random() * TAU,
-      spin: 0.35 + Math.random() * 0.75,
-      strength: 0.45 + Math.random() * 0.55,
+      spin: 0.6 + Math.random() * 0.9,
+      strength: 0.5 + Math.random() * 0.5,
       twinkle: Math.random() * TAU,
       big: depth > 0.62
     };
   }
 
   function populate() {
-    var count = Math.round((W * H) / 19000);
-    count = Math.max(26, Math.min(96, count));
+    var count = Math.round((W * H) / 10500);
+    count = Math.max(55, Math.min(170, count));
     flakes = [];
     for (var i = 0; i < count; i++) flakes.push(createFlake(true));
   }
@@ -90,20 +93,27 @@
       f.y += f.vy * dt;
       f.x += (f.vx + Math.sin(elapsed * f.spin + f.phase) * f.sway) * dt;
 
-      if (f.y > H + 14 || f.x < -50 || f.x > W + 50) {
+      if (f.y > H + 16 || f.x < -70 || f.x > W + 70) {
         flakes[i] = createFlake(false);
         continue;
       }
 
-      var twinkle = 0.8 + 0.2 * Math.sin(elapsed * 1.1 + f.twinkle);
+      var twinkle = 0.86 + 0.14 * Math.sin(elapsed * 1.2 + f.twinkle);
       var alpha = (palette.min + (palette.max - palette.min) * f.strength) * twinkle;
 
+      // 大雪花带一圈柔和光晕，像落在镜头前的雪
       if (f.big) {
-        ctx.fillStyle = 'rgba(' + rgb + ', ' + (alpha * 0.22).toFixed(3) + ')';
+        var haloR = f.r * 3.2;
+        var g = ctx.createRadialGradient(f.x, f.y, f.r * 0.2, f.x, f.y, haloR);
+        g.addColorStop(0, 'rgba(' + rgb + ', ' + (alpha * 0.34).toFixed(3) + ')');
+        g.addColorStop(0.45, 'rgba(' + rgb + ', ' + (alpha * 0.12).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(' + rgb + ', 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r * 2.1, 0, TAU);
+        ctx.arc(f.x, f.y, haloR, 0, TAU);
         ctx.fill();
       }
+
       ctx.fillStyle = 'rgba(' + rgb + ', ' + alpha.toFixed(3) + ')';
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, TAU);
