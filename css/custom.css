@@ -1,0 +1,394 @@
+/* ==========================================================================
+   自定义样式 —— 由 _config.butterfly.yml 的 inject.head 全局引入
+   ① 页脚「站点运行时间」  ② 手绘留言板（/guestbook/）
+   ========================================================================== */
+
+/* ---------------------------- 1. 页脚运行时间 ---------------------------- */
+.site-runtime {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--light-grey, #fff);
+  opacity: 0.95;
+}
+.site-runtime i {
+  margin-right: 6px;
+}
+.site-runtime .runtime-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+/* ---------------------------- 2. 手绘留言板 ---------------------------- */
+#doodle-wall {
+  --dw-bg: var(--card-bg, #fff);
+  --dw-text: var(--font-color, #4c4948);
+  --dw-title: var(--text-highlight-color, #4c4948);
+  --dw-border: var(--hr-border, #e3e8f7);
+  --dw-soft: rgba(73, 177, 245, 0.08);
+  --dw-muted: #9aa4b2;
+  --dw-accent: #49b1f5;
+  --dw-accent-2: #00c4b6;
+  --dw-shadow: 0 6px 18px rgba(73, 177, 245, 0.12);
+  margin: 4px 0 20px;
+  color: var(--dw-text);
+  font-size: 14px;
+}
+[data-theme='dark'] #doodle-wall {
+  --dw-border: rgba(255, 255, 255, 0.14);
+  --dw-soft: rgba(255, 255, 255, 0.06);
+  --dw-muted: #8b93a3;
+  --dw-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+#doodle-wall * {
+  box-sizing: border-box;
+}
+
+/* 编辑器 */
+#doodle-wall .dw-editor {
+  padding: 16px;
+  margin-bottom: 28px;
+  background: var(--dw-bg);
+  border: 1px solid var(--dw-border);
+  border-radius: 14px;
+  box-shadow: var(--dw-shadow);
+}
+#doodle-wall .dw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+#doodle-wall .dw-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#doodle-wall .dw-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--c);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+#doodle-wall .dw-swatch:hover {
+  transform: scale(1.12);
+}
+#doodle-wall .dw-swatch.is-active {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--dw-bg), 0 0 0 4px var(--dw-accent);
+}
+#doodle-wall .dw-tool {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  line-height: 1.4;
+  color: var(--dw-text);
+  background: var(--dw-soft);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+#doodle-wall .dw-tool i {
+  margin-right: 4px;
+}
+#doodle-wall .dw-tool:hover {
+  color: var(--dw-accent);
+  border-color: var(--dw-accent);
+}
+#doodle-wall .dw-tool.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--dw-accent), var(--dw-accent-2));
+  border-color: transparent;
+}
+
+/* 画布 */
+#doodle-wall .dw-board {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 10px;
+  background: var(--dw-soft);
+  border-radius: 12px;
+}
+#doodle-wall .dw-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: #fff;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* 表单 */
+#doodle-wall .dw-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 660px;
+  margin: 14px auto 0;
+}
+#doodle-wall .dw-nick,
+#doodle-wall .dw-msg {
+  flex: 1 1 150px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--dw-text);
+  background: var(--dw-soft);
+  border: 1px solid var(--dw-border);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#doodle-wall .dw-nick {
+  flex: 0 1 170px;
+}
+#doodle-wall .dw-nick:focus,
+#doodle-wall .dw-msg:focus {
+  border-color: var(--dw-accent);
+  box-shadow: 0 0 0 3px rgba(73, 177, 245, 0.15);
+}
+#doodle-wall .dw-nick::placeholder,
+#doodle-wall .dw-msg::placeholder {
+  color: var(--dw-muted);
+}
+#doodle-wall .dw-submit {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, var(--dw-accent), var(--dw-accent-2));
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(73, 177, 245, 0.3);
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+}
+#doodle-wall .dw-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(73, 177, 245, 0.4);
+}
+#doodle-wall .dw-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+#doodle-wall .dw-submit i {
+  margin-right: 4px;
+}
+
+/* 提示信息 */
+#doodle-wall .dw-tip,
+#doodle-wall .dw-mode-note {
+  max-width: 660px;
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  text-align: left;
+  border-radius: 8px;
+  word-break: break-word;
+}
+#doodle-wall .dw-tip {
+  color: #1a7f5a;
+  background: rgba(46, 213, 115, 0.12);
+}
+#doodle-wall .dw-tip.is-error {
+  color: #c0392b;
+  background: rgba(255, 107, 129, 0.12);
+}
+#doodle-wall .dw-mode-note {
+  color: var(--dw-text);
+  background: rgba(73, 177, 245, 0.1);
+  border-left: 3px solid var(--dw-accent);
+}
+
+/* 涂鸦墙 */
+#doodle-wall .dw-wall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+#doodle-wall .dw-wall-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dw-title);
+}
+#doodle-wall .dw-wall-title i {
+  margin-right: 6px;
+  color: var(--dw-accent);
+}
+#doodle-wall .dw-count {
+  font-size: 12.5px;
+  color: var(--dw-muted);
+}
+#doodle-wall .dw-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+#doodle-wall .dw-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--dw-bg);
+  border: 1px solid var(--dw-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+#doodle-wall .dw-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+#doodle-wall .dw-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+  background: #fff;
+  cursor: zoom-in;
+}
+#doodle-wall .dw-card-info {
+  padding: 9px 11px 11px;
+}
+#doodle-wall .dw-card-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dw-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#doodle-wall .dw-card-msg {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--dw-text);
+  word-break: break-word;
+}
+#doodle-wall .dw-card-time {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--dw-muted);
+}
+#doodle-wall .dw-del {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+}
+#doodle-wall .dw-card:hover .dw-del,
+#doodle-wall .dw-del:focus {
+  opacity: 1;
+}
+#doodle-wall .dw-del:hover {
+  background: #ff6b81;
+}
+@media (hover: none) {
+  #doodle-wall .dw-del {
+    opacity: 1;
+  }
+}
+#doodle-wall .dw-empty {
+  margin: 0;
+  padding: 36px 16px;
+  font-size: 13.5px;
+  color: var(--dw-muted);
+  text-align: center;
+  border: 1px dashed var(--dw-border);
+  border-radius: 12px;
+}
+#doodle-wall .dw-empty.is-error {
+  color: #c0392b;
+  border-color: rgba(255, 107, 129, 0.5);
+}
+
+/* 大图预览 */
+#doodle-wall .dw-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#doodle-wall .dw-modal.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+#doodle-wall .dw-modal-inner {
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+}
+#doodle-wall .dw-modal-inner img {
+  display: block;
+  max-width: min(92vw, 820px);
+  max-height: 78vh;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+#doodle-wall .dw-modal-inner figcaption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #fff;
+  word-break: break-word;
+}
+
+@media (max-width: 768px) {
+  #doodle-wall .dw-editor {
+    padding: 12px;
+  }
+  #doodle-wall .dw-board {
+    padding: 6px;
+  }
+  #doodle-wall .dw-submit {
+    flex: 1 1 100%;
+  }
+  #doodle-wall .dw-list {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+}
