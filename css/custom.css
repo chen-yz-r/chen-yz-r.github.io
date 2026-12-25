@@ -489,18 +489,14 @@ html[data-theme='dark'] #page-header:not(.not-top-img) #post-info #post-meta a {
   color: rgba(233, 224, 208, 0.72);
 }
 
-/* 3.4 落雪画布（脚本见 /js/snow.js） */
+/* 3.4 落雪画布（脚本见 /js/snow.js，布局以脚本内联样式为准，这里仅作兜底） */
 #snow-canvas {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 80;
+  z-index: 9999;
   width: 100vw;
   height: 100vh;
+  display: block;
   pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  #snow-canvas {
-    display: none;
-  }
 }
