@@ -1,8 +1,8 @@
 /**
- * 手绘留言板（涂鸦墙）
- * 页面：source/guestbook/index.md（里面只有 <div id="doodle-wall"></div>）
- * 这里负责：画笔 / 橡皮擦 / 颜色 / 粗细 / 撤销 / 清空 / 发布 / 涂鸦墙展示 / 大图预览
- * 存储位置由 /js/doodle-config.js 决定：local（本地演示）或 leancloud（云端共享）
+ * 画画留言板（涂鸦墙）
+ * 页面：source/doodle/index.md（里面只有 <div id="doodle-wall"></div>）
+ * 负责：画笔 / 橡皮擦 / 颜色 / 粗细 / 撤销 / 清空 / 发布 / 涂鸦墙展示 / 大图预览
+ * 存储由 /js/board-config.js 与 /js/board-store.js 统一管理：local（本地演示）或 leancloud（云端共享）
  */
 (function () {
   'use strict';
@@ -10,185 +10,18 @@
   var root = document.getElementById('doodle-wall');
   if (!root) return;
 
-  var cfg = Object.assign(
-    {
-      storage: 'local',
-      localKey: 'rxia-doodle-wall-v1',
-      localLimit: 24,
-      showModeTip: true,
-      maxShow: 60,
-      leancloud: { appId: '', appKey: '', serverURL: '', className: 'Doodle', limit: 60 }
-    },
-    window.DOODLE_CONFIG || {}
-  );
+  var rawCfg = window.BOARD_CONFIG || {};
+  var cfg = { maxShow: 60, showModeTip: rawCfg.showModeTip !== false };
+  var backend = typeof window.createBoardStore === 'function' ? window.createBoardStore('doodle') : null;
+  if (!backend) {
+    root.innerHTML = '<p class="dw-empty is-error">存储初始化失败，请刷新页面重试。</p>';
+    return;
+  }
+  var modeNote = backend.note || '';
 
   var COLORS = ['#2f3542', '#ff6b81', '#ffa502', '#2ed573', '#1e90ff', '#9c88ff', '#8d6e63'];
   var DEFAULT_COLOR = COLORS[0];
   var MAX_UNDO = 12;
-
-  /* ============================ 存储适配层 ============================ */
-
-  // 本地演示：localStorage
-  function createLocalBackend() {
-    var key = cfg.localKey;
-    var limit = cfg.localLimit || 24;
-
-    function read() {
-      try {
-        var raw = localStorage.getItem(key);
-        var list = raw ? JSON.parse(raw) : [];
-        return Array.isArray(list) ? list : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function write(list) {
-      try {
-        localStorage.setItem(key, JSON.stringify(list));
-        return list;
-      } catch (e) {
-        // 空间不够时丢掉最早的一半再试一次
-        list = list.slice(0, Math.max(1, Math.floor(list.length / 2)));
-        try {
-          localStorage.setItem(key, JSON.stringify(list));
-          return list;
-        } catch (e2) {
-          throw new Error('浏览器本地存储空间不足，无法保存这张画作');
-        }
-      }
-    }
-
-    return {
-      mode: 'local',
-      canDelete: true,
-      list: function () {
-        return Promise.resolve(read());
-      },
-      add: function (item) {
-        return new Promise(function (resolve, reject) {
-          var rec = {
-            id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-            nickname: item.nickname,
-            message: item.message,
-            image: item.image,
-            createdAt: new Date().toISOString()
-          };
-          var list = read();
-          list.unshift(rec);
-          if (list.length > limit) list = list.slice(0, limit);
-          try {
-            write(list);
-            resolve(rec);
-          } catch (err) {
-            reject(err);
-          }
-        });
-      },
-      remove: function (id) {
-        return new Promise(function (resolve, reject) {
-          try {
-            write(
-              read().filter(function (x) {
-                return x.id !== id;
-              })
-            );
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        });
-      }
-    };
-  }
-
-  // 云端共享：LeanCloud REST API（不依赖 SDK）
-  function createLeanCloudBackend(opts) {
-    opts = opts || {};
-    var appId = String(opts.appId || '').trim();
-    var appKey = String(opts.appKey || '').trim();
-    if (!appId || !appKey) return null;
-
-    var base = String(opts.serverURL || 'https://' + appId.slice(0, 8) + '.api.lncldglobal.com').replace(/\/+$/, '');
-    var url = base + '/1.1/classes/' + (opts.className || 'Doodle');
-    var headers = {
-      'X-LC-Id': appId,
-      'X-LC-Key': appKey,
-      'Content-Type': 'application/json'
-    };
-
-    function parse(res) {
-      return res
-        .json()
-        .catch(function () {
-          return {};
-        })
-        .then(function (data) {
-          if (!res.ok) {
-            var msg = (data && (data.error || data.message)) || 'HTTP ' + res.status;
-            throw new Error('云端返回错误：' + msg);
-          }
-          return data;
-        });
-    }
-
-    return {
-      mode: 'leancloud',
-      canDelete: false,
-      list: function () {
-        return fetch(url + '?limit=' + (opts.limit || 60) + '&order=-createdAt', { headers: headers })
-          .then(parse)
-          .then(function (data) {
-            return (data.results || [])
-              .map(function (o) {
-                return {
-                  id: o.objectId,
-                  nickname: o.nickname || '',
-                  message: o.message || '',
-                  image: o.image || '',
-                  createdAt: o.createdAt || ''
-                };
-              })
-              .filter(function (o) {
-                return o.image;
-              });
-          });
-      },
-      add: function (item) {
-        return fetch(url, {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ nickname: item.nickname, message: item.message, image: item.image })
-        })
-          .then(parse)
-          .then(function (data) {
-            return {
-              id: data.objectId,
-              nickname: item.nickname,
-              message: item.message,
-              image: item.image,
-              createdAt: data.createdAt || new Date().toISOString()
-            };
-          });
-      },
-      remove: function () {
-        return Promise.reject(new Error('云端模式不支持删除'));
-      }
-    };
-  }
-
-  var backend = null;
-  var modeNote = '';
-  if (cfg.storage === 'leancloud') {
-    backend = createLeanCloudBackend(cfg.leancloud);
-    if (!backend) modeNote = 'LeanCloud 的 appId / appKey 还没填完整，已自动回退到本地演示模式。';
-  }
-  if (!backend) {
-    backend = createLocalBackend();
-    if (!modeNote && cfg.storage !== 'leancloud') {
-      modeNote = '当前是本地演示模式：画作只保存在你自己的浏览器里，别人看不到。想让大家都能留言，按 source/js/doodle-config.js 里的说明填好 LeanCloud 配置即可。';
-    }
-  }
 
   /* ============================ 页面骨架 ============================ */
 
@@ -582,11 +415,13 @@
   backend
     .list()
     .then(function (list) {
-      items = Array.isArray(list) ? list : [];
+      items = (Array.isArray(list) ? list : []).filter(function (o) {
+        return o && o.image;
+      });
       renderWall();
     })
     .catch(function (err) {
-      emptyEl.textContent = '加载失败：' + (err && err.message ? err.message : '网络异常') + '（请检查网络或 doodle-config.js 中的云端配置）';
+      emptyEl.textContent = '加载失败：' + (err && err.message ? err.message : '网络异常') + '（请检查网络或 board-config.js 中的云端配置）';
       emptyEl.classList.add('is-error');
       emptyEl.hidden = false;
     });

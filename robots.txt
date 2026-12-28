@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /guestbook/
 
 Sitemap: https://rxia.top/sitemap.xml

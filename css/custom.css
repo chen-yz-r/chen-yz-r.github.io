@@ -1,6 +1,6 @@
 /* ==========================================================================
    自定义样式 —— 由 _config.butterfly.yml 的 inject.head 全局引入
-   ① 页脚「站点运行时间」  ② 手绘留言板（/guestbook/）
+   ① 页脚「站点运行时间」  ② 留言板（/guestbook/）  ③ 画画留言板（/doodle/）
    ========================================================================== */
 
 /* ---------------------------- 1. 页脚运行时间 ---------------------------- */
@@ -21,7 +21,355 @@
   color: #fff;
 }
 
-/* ---------------------------- 2. 手绘留言板 ---------------------------- */
+/* ---------------------------- 2. 文字留言板（/guestbook/） ---------------------------- */
+.board-switch {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 14px;
+}
+.board-switch a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8a6a37 !important;
+  text-decoration: none !important;
+  background: rgba(176, 141, 85, 0.1);
+  border: 1px solid rgba(176, 141, 85, 0.28);
+  border-radius: 999px;
+  transition: all 0.2s;
+}
+.board-switch a:hover {
+  color: #fff !important;
+  background: #a07d45;
+  border-color: #a07d45;
+}
+[data-theme='dark'] .board-switch a {
+  color: #d9bb7a !important;
+  background: rgba(217, 187, 122, 0.1);
+  border-color: rgba(217, 187, 122, 0.28);
+}
+[data-theme='dark'] .board-switch a:hover {
+  color: #1d1a15 !important;
+  background: #d9bb7a;
+  border-color: #d9bb7a;
+}
+
+#guestbook {
+  --gb-bg: var(--card-bg, #fff);
+  --gb-text: var(--font-color, #4c4948);
+  --gb-title: var(--text-highlight-color, #4c4948);
+  --gb-border: rgba(35, 31, 24, 0.12);
+  --gb-soft: rgba(176, 141, 85, 0.07);
+  --gb-muted: #9aa4b2;
+  --gb-accent: #a07d45;
+  --gb-accent-2: #7f5f30;
+  --gb-btn-text: #fff;
+  --gb-shadow: 0 6px 18px rgba(120, 96, 56, 0.1);
+  margin: 4px 0 20px;
+  color: var(--gb-text);
+  font-size: 14px;
+}
+[data-theme='dark'] #guestbook {
+  --gb-border: rgba(255, 255, 255, 0.14);
+  --gb-soft: rgba(217, 187, 122, 0.08);
+  --gb-muted: #8b93a3;
+  --gb-accent: #d9bb7a;
+  --gb-accent-2: #b08d55;
+  --gb-btn-text: #1d1a15;
+  --gb-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+#guestbook * {
+  box-sizing: border-box;
+}
+
+/* 输入区 */
+#guestbook .gb-composer {
+  padding: 18px;
+  margin-bottom: 26px;
+  background: var(--gb-bg);
+  border: 1px solid var(--gb-border);
+  border-radius: 14px;
+  box-shadow: var(--gb-shadow);
+}
+#guestbook .gb-composer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+}
+#guestbook .gb-composer-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gb-title);
+}
+#guestbook .gb-composer-title i {
+  margin-right: 6px;
+  color: var(--gb-accent);
+}
+#guestbook .gb-composer-sub {
+  font-size: 12.5px;
+  color: var(--gb-muted);
+}
+#guestbook .gb-nick,
+#guestbook .gb-msg {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--gb-text);
+  background: var(--gb-soft);
+  border: 1px solid var(--gb-border);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#guestbook .gb-nick {
+  max-width: 220px;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: 10px;
+}
+#guestbook .gb-msg {
+  min-height: 104px;
+  padding: 10px 12px;
+  line-height: 1.7;
+  resize: vertical;
+}
+#guestbook .gb-nick:focus,
+#guestbook .gb-msg:focus {
+  border-color: var(--gb-accent);
+  box-shadow: 0 0 0 3px rgba(176, 141, 85, 0.16);
+}
+#guestbook .gb-nick::placeholder,
+#guestbook .gb-msg::placeholder {
+  color: var(--gb-muted);
+}
+#guestbook .gb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+#guestbook .gb-counter {
+  font-size: 12.5px;
+  color: var(--gb-muted);
+  font-variant-numeric: tabular-nums;
+}
+#guestbook .gb-counter.is-near {
+  color: #c08a3e;
+}
+#guestbook .gb-submit {
+  height: 40px;
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gb-btn-text);
+  background: linear-gradient(135deg, var(--gb-accent), var(--gb-accent-2));
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(160, 125, 69, 0.28);
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+}
+#guestbook .gb-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(160, 125, 69, 0.36);
+}
+#guestbook .gb-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+#guestbook .gb-submit i {
+  margin-right: 5px;
+}
+
+/* 提示 */
+#guestbook .gb-tip,
+#guestbook .gb-mode-note {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  border-radius: 8px;
+  word-break: break-word;
+}
+#guestbook .gb-tip {
+  color: #1a7f5a;
+  background: rgba(46, 213, 115, 0.12);
+}
+#guestbook .gb-tip.is-error {
+  color: #c0392b;
+  background: rgba(255, 107, 129, 0.12);
+}
+#guestbook .gb-mode-note {
+  color: var(--gb-text);
+  background: rgba(176, 141, 85, 0.1);
+  border-left: 3px solid var(--gb-accent);
+}
+
+/* 留言墙 */
+#guestbook .gb-wall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+#guestbook .gb-wall-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gb-title);
+}
+#guestbook .gb-wall-title i {
+  margin-right: 6px;
+  color: var(--gb-accent);
+}
+#guestbook .gb-count {
+  font-size: 12.5px;
+  color: var(--gb-muted);
+}
+#guestbook .gb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#guestbook .gb-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 44px 14px 16px;
+  background: var(--gb-bg);
+  border: 1px solid var(--gb-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#guestbook .gb-item:hover {
+  border-color: rgba(176, 141, 85, 0.45);
+  box-shadow: 0 6px 16px rgba(120, 96, 56, 0.1);
+}
+#guestbook .gb-avatar {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+  background: linear-gradient(135deg, hsl(var(--gb-hue, 36), 46%, 62%), hsl(var(--gb-hue2, 66), 38%, 46%));
+  border-radius: 50%;
+  user-select: none;
+}
+#guestbook .gb-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#guestbook .gb-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+#guestbook .gb-item-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gb-title);
+  word-break: break-word;
+}
+#guestbook .gb-item-time {
+  font-size: 12px;
+  color: var(--gb-muted);
+  font-variant-numeric: tabular-nums;
+}
+#guestbook .gb-item-text {
+  margin: 5px 0 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--gb-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+#guestbook .gb-del {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--gb-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, color 0.2s, background 0.2s;
+}
+#guestbook .gb-item:hover .gb-del,
+#guestbook .gb-del:focus {
+  opacity: 1;
+}
+#guestbook .gb-del:hover {
+  color: #c0392b;
+  background: rgba(255, 107, 129, 0.12);
+}
+@media (hover: none) {
+  #guestbook .gb-del {
+    opacity: 0.75;
+  }
+}
+#guestbook .gb-empty {
+  margin: 0;
+  padding: 36px 16px;
+  font-size: 13.5px;
+  color: var(--gb-muted);
+  text-align: center;
+  border: 1px dashed var(--gb-border);
+  border-radius: 12px;
+}
+#guestbook .gb-empty.is-error {
+  color: #c0392b;
+  border-color: rgba(255, 107, 129, 0.5);
+}
+
+@media (max-width: 768px) {
+  #guestbook .gb-composer {
+    padding: 14px;
+  }
+  #guestbook .gb-nick {
+    max-width: none;
+  }
+  #guestbook .gb-submit {
+    flex: 1 1 100%;
+  }
+  #guestbook .gb-item {
+    padding: 13px 40px 13px 13px;
+  }
+  #guestbook .gb-avatar {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+}
+
+/* ---------------------------- 3. 画画留言板（/doodle/） ---------------------------- */
 #doodle-wall {
   --dw-bg: var(--card-bg, #fff);
   --dw-text: var(--font-color, #4c4948);
@@ -394,10 +742,10 @@
 }
 
 /* ==========================================================================
-   3. 极简黑白主题：亮色「宣纸晨雾」/ 暗色「玄夜流金」两套背景 + 落雪
+   4. 极简黑白主题：亮色「宣纸晨雾」/ 暗色「玄夜流金」两套背景 + 落雪
    ========================================================================== */
 
-/* 3.1 亮色与暗色使用不同的头部背景图（覆盖 header 上的内联背景） */
+/* 4.1 亮色与暗色使用不同的头部背景图（覆盖 header 上的内联背景） */
 html:not([data-theme='dark']) #page-header.full_page {
   background-image: url('/img/banner-light.jpg') !important;
   background-position: 72% center;
@@ -425,7 +773,7 @@ html[data-theme='dark'] .aside-list-item a.thumbnail img {
   content: url('/img/cover-dark.jpg');
 }
 
-/* 3.2 亮色背景很浅，去掉主题的深色遮罩，换成柔和的纸色渐变 */
+/* 4.2 亮色背景很浅，去掉主题的深色遮罩，换成柔和的纸色渐变 */
 html:not([data-theme='dark']) #page-header:not(.not-top-img):before {
   background: linear-gradient(
     180deg,
@@ -443,7 +791,7 @@ html[data-theme='dark'] #page-header:not(.not-top-img):before {
   ) !important;
 }
 
-/* 3.3 亮色模式下，头图上的文字改为墨色，保证可读性 */
+/* 4.3 亮色模式下，头图上的文字改为墨色，保证可读性 */
 html:not([data-theme='dark']) #page-header:not(.not-top-img) #nav #blog-info,
 html:not([data-theme='dark']) #page-header:not(.not-top-img) #nav a,
 html:not([data-theme='dark']) #page-header:not(.not-top-img) #nav span.site-page,
@@ -489,7 +837,7 @@ html[data-theme='dark'] #page-header:not(.not-top-img) #post-info #post-meta a {
   color: rgba(233, 224, 208, 0.72);
 }
 
-/* 3.4 落雪画布（脚本见 /js/snow.js，布局以脚本内联样式为准，这里仅作兜底） */
+/* 4.4 落雪画布（脚本见 /js/snow.js，布局以脚本内联样式为准，这里仅作兜底） */
 #snow-canvas {
   position: fixed;
   top: 0;
@@ -499,4 +847,15 @@ html[data-theme='dark'] #page-header:not(.not-top-img) #post-info #post-meta a {
   height: 100vh;
   display: block;
   pointer-events: none;
+}
+
+/* 4.5 页脚配色：主题默认亮蓝，统一成与极简黑金风格一致的墨色 */
+#footer {
+  background-color: #1f1b15 !important;
+}
+html[data-theme='dark'] #footer {
+  background-color: #0a0b0e !important;
+}
+#footer a:hover {
+  color: #d9bb7a !important;
 }
