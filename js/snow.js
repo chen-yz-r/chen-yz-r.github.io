@@ -1,6 +1,6 @@
 /*!
  * 极简落雪特效
- * 亮色模式：墨色细雪；暗色模式：暖白落雪
+ * 始终为白色雪花；画布位于背景层（正文卡片之下），不遮挡文字
  * 页面隐藏时自动暂停
  */
 (function () {
@@ -13,9 +13,10 @@
   canvas.id = 'snow-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   // 关键样式直接写在元素上：即使自定义 CSS 未加载或被缓存，也能覆盖全屏
+  // z-index 为 1，正文层在 custom.css 中抬到 2，保证雪只落在背景、不挡住文字
   canvas.style.cssText =
     'position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;' +
-    'pointer-events:none;z-index:9999;opacity:1;visibility:visible;';
+    'pointer-events:none;z-index:1;opacity:1;visibility:visible;';
 
   function mount() {
     var host = document.body || document.documentElement;
@@ -41,15 +42,63 @@
   var elapsed = 0;
   var resizeTimer = 0;
 
-  // 亮色：深墨蓝灰，在米白纸面上足够清晰；暗色：暖白，像月光里的雪
-  var PALETTE = {
-    light: { rgb: '40, 54, 74', min: 0.42, max: 0.88, halo: 0.32 },
-    dark: { rgb: '252, 248, 238', min: 0.62, max: 1.0, halo: 0.28 }
+  // 雪花始终为白色：
+  // 亮色模式用柔和冷灰蓝光晕托出白色雪芯（否则白底上看不见白雪花）
+  // 暗色模式用暖白光晕，像月光里的雪
+  var ALPHA = {
+    light: { min: 0.62, max: 0.95 },
+    dark: { min: 0.66, max: 1.0 }
   };
 
   function isDark() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
   }
+
+  // 预渲染雪花贴图（白色雪芯 + 柔和光晕），逐帧直接缩放绘制，性能更好
+  var SPRITE_SIZE = 128;
+  var SPRITE_CORE = 32;
+
+  function makeSprite(dark) {
+    var c = document.createElement('canvas');
+    c.width = SPRITE_SIZE;
+    c.height = SPRITE_SIZE;
+    var g = c.getContext('2d');
+    if (!g) return c;
+    var cx = SPRITE_SIZE / 2;
+    var cy = SPRITE_SIZE / 2;
+
+    // 外层光晕 / 阴影
+    var halo = g.createRadialGradient(cx, cy, 2, cx, cy, SPRITE_SIZE / 2);
+    if (dark) {
+      halo.addColorStop(0, 'rgba(255, 250, 240, 0.55)');
+      halo.addColorStop(0.35, 'rgba(255, 250, 240, 0.28)');
+      halo.addColorStop(0.7, 'rgba(255, 250, 240, 0.08)');
+      halo.addColorStop(1, 'rgba(255, 250, 240, 0)');
+    } else {
+      halo.addColorStop(0, 'rgba(104, 124, 152, 0.40)');
+      halo.addColorStop(0.34, 'rgba(104, 124, 152, 0.22)');
+      halo.addColorStop(0.68, 'rgba(104, 124, 152, 0.07)');
+      halo.addColorStop(1, 'rgba(104, 124, 152, 0)');
+    }
+    g.fillStyle = halo;
+    g.beginPath();
+    g.arc(cx, cy, SPRITE_SIZE / 2, 0, TAU);
+    g.fill();
+
+    // 白色雪芯（边缘略柔和）
+    var core = g.createRadialGradient(cx, cy, 0, cx, cy, SPRITE_CORE);
+    core.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    core.addColorStop(0.62, 'rgba(255, 255, 255, 0.98)');
+    core.addColorStop(1, 'rgba(255, 255, 255, 0.78)');
+    g.fillStyle = core;
+    g.beginPath();
+    g.arc(cx, cy, SPRITE_CORE, 0, TAU);
+    g.fill();
+
+    return c;
+  }
+
+  var sprites = { light: makeSprite(false), dark: makeSprite(true) };
 
   function createFlake(initial) {
     var depth = Math.pow(Math.random(), 0.72); // 稍微偏重大雪花
@@ -64,8 +113,7 @@
       phase: Math.random() * TAU,
       spin: 0.6 + Math.random() * 0.9,
       strength: 0.5 + Math.random() * 0.5,
-      twinkle: Math.random() * TAU,
-      big: depth > 0.58
+      twinkle: Math.random() * TAU
     };
   }
 
@@ -89,32 +137,21 @@
 
   function renderFrame() {
     ctx.clearRect(0, 0, W, H);
-    var palette = isDark() ? PALETTE.dark : PALETTE.light;
-    var rgb = palette.rgb;
+    var dark = isDark();
+    var alphaRange = dark ? ALPHA.dark : ALPHA.light;
+    var sprite = dark ? sprites.dark : sprites.light;
 
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i];
       var twinkle = 0.86 + 0.14 * Math.sin(elapsed * 1.2 + f.twinkle);
-      var alpha = (palette.min + (palette.max - palette.min) * f.strength) * twinkle;
+      var alpha = (alphaRange.min + (alphaRange.max - alphaRange.min) * f.strength) * twinkle;
+      var scale = f.r / SPRITE_CORE;
+      var size = SPRITE_SIZE * scale;
 
-      // 大雪花带一圈柔和光晕，像落在镜头前的雪
-      if (f.big) {
-        var haloR = f.r * 3.4;
-        var g = ctx.createRadialGradient(f.x, f.y, f.r * 0.2, f.x, f.y, haloR);
-        g.addColorStop(0, 'rgba(' + rgb + ', ' + (alpha * palette.halo * 1.15).toFixed(3) + ')');
-        g.addColorStop(0.45, 'rgba(' + rgb + ', ' + (alpha * palette.halo * 0.4).toFixed(3) + ')');
-        g.addColorStop(1, 'rgba(' + rgb + ', 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, haloR, 0, TAU);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = 'rgba(' + rgb + ', ' + Math.min(1, alpha).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, TAU);
-      ctx.fill();
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.drawImage(sprite, f.x - size / 2, f.y - size / 2, size, size);
     }
+    ctx.globalAlpha = 1;
   }
 
   function draw(ts) {

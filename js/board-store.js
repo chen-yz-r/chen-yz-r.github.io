@@ -3,13 +3,14 @@
  * 对外暴露 createBoardStore(section)：
  *   section = 'guestbook' 或 'doodle'
  * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id) }
- * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 leancloud（REST API）
+ * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 cloudflare（Cloudflare Worker + D1）
  */
 (function (global) {
   'use strict';
 
   var cfg = global.BOARD_CONFIG || {};
-  var lc = cfg.leancloud || {};
+  var cf = cfg.cloudflare || {};
+  var REQUEST_TIMEOUT = 15000;
 
   // 本地演示：localStorage
   function createLocalBackend(opts) {
@@ -85,72 +86,81 @@
     };
   }
 
-  // 云端共享：LeanCloud REST API（不依赖 SDK）
-  function createLeanCloudBackend(opts) {
-    var apps = opts.leancloud || {};
-    var appId = String(apps.appId || '').trim();
-    var appKey = String(apps.appKey || '').trim();
-    if (!appId || !appKey) return null;
+  // 云端共享：Cloudflare Worker + D1（接口说明见 cloudflare/worker.js）
+  function createCloudflareBackend(opts) {
+    var base = String((opts.cloudflare || {}).baseURL || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/[^\s/]+/i.test(base)) return null;
 
-    var base = String(apps.serverURL || 'https://' + appId.slice(0, 8) + '.api.lncldglobal.com').replace(/\/+$/, '');
-    var url = base + '/1.1/classes/' + opts.className;
-    var headers = {
-      'X-LC-Id': appId,
-      'X-LC-Key': appKey,
-      'Content-Type': 'application/json'
-    };
+    var url = base + '/' + opts.endpoint;
 
-    function parse(res) {
-      return res
-        .json()
-        .catch(function () {
-          return {};
+    function request(target, options) {
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller
+        ? setTimeout(function () {
+            controller.abort();
+          }, REQUEST_TIMEOUT)
+        : null;
+      if (controller) options.signal = controller.signal;
+
+      return fetch(target, options)
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') throw new Error('请求超时，请检查网络后重试');
+          throw new Error('无法连接到留言服务，请检查网络后重试');
         })
-        .then(function (data) {
-          if (!res.ok) {
-            var msg = (data && (data.error || data.message)) || 'HTTP ' + res.status;
-            throw new Error('云端返回错误：' + msg);
+        .then(function (res) {
+          return res
+            .json()
+            .catch(function () {
+              return {};
+            })
+            .then(function (data) {
+              if (!res.ok) throw new Error((data && data.error) || 'HTTP ' + res.status);
+              return data;
+            });
+        })
+        .then(
+          function (data) {
+            if (timer) clearTimeout(timer);
+            return data;
+          },
+          function (err) {
+            if (timer) clearTimeout(timer);
+            throw err;
           }
-          return data;
-        });
+        );
+    }
+
+    function toItem(o) {
+      return {
+        id: o.id,
+        nickname: o.nickname || '',
+        message: o.message || '',
+        image: o.image || '',
+        createdAt: o.createdAt || ''
+      };
     }
 
     return {
-      mode: 'leancloud',
+      mode: 'cloudflare',
       canDelete: false,
       list: function () {
-        return fetch(url + '?limit=' + (opts.limit || 60) + '&order=-createdAt', { headers: headers })
-          .then(parse)
-          .then(function (data) {
-            return (data.results || []).map(function (o) {
-              return {
-                id: o.objectId,
-                nickname: o.nickname || '',
-                message: o.message || '',
-                image: o.image || '',
-                createdAt: o.createdAt || ''
-              };
-            });
-          });
+        return request(url + '?limit=' + (opts.limit || 60), {
+          method: 'GET',
+          headers: { Accept: 'application/json' }
+        }).then(function (data) {
+          return (data.items || []).map(toItem);
+        });
       },
       add: function (item) {
         var body = { nickname: item.nickname, message: item.message };
         if (item.image) body.image = item.image;
-        return fetch(url, {
+        return request(url, {
           method: 'POST',
-          headers: headers,
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
-        })
-          .then(parse)
-          .then(function (data) {
-            return {
-              id: data.objectId,
-              nickname: item.nickname,
-              message: item.message,
-              image: item.image || '',
-              createdAt: data.createdAt || new Date().toISOString()
-            };
-          });
+        }).then(function (data) {
+          return toItem(data.item || {});
+        });
       },
       remove: function () {
         return Promise.reject(new Error('云端模式不支持删除'));
@@ -163,23 +173,23 @@
     var opts = {
       localKey: sc.localKey || 'rxia-' + section + '-v1',
       localLimit: sc.localLimit || 50,
-      className: sc.className || section,
+      endpoint: sc.endpoint || section,
       limit: sc.limit || 60,
-      leancloud: lc
+      cloudflare: cf
     };
     var label = section === 'doodle' ? '画作' : '留言';
     var storage = cfg.storage || 'local';
     var backend = null;
     var note = '';
 
-    if (storage === 'leancloud') {
-      backend = createLeanCloudBackend(opts);
-      if (!backend) note = 'LeanCloud 的 appId / appKey 还没填完整，已自动回退到本地演示模式。';
+    if (storage === 'cloudflare') {
+      backend = createCloudflareBackend(opts);
+      if (!backend) note = '云端留言服务尚未配置完整，已回退到本地演示模式：' + label + '只保存在你自己的浏览器里。';
     }
     if (!backend) {
       backend = createLocalBackend(opts);
-      if (!note && storage !== 'leancloud') {
-        note = '当前是本地演示模式：' + label + '只保存在你自己的浏览器里，别人看不到。想让大家都能看到，按 source/js/board-config.js 里的说明填好 LeanCloud 配置即可。';
+      if (!note && storage !== 'cloudflare') {
+        note = '当前是本地演示模式：' + label + '只保存在你自己的浏览器里，别人看不到。';
       }
     }
 

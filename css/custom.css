@@ -837,16 +837,31 @@ html[data-theme='dark'] #page-header:not(.not-top-img) #post-info #post-meta a {
   color: rgba(233, 224, 208, 0.72);
 }
 
-/* 4.4 落雪画布（脚本见 /js/snow.js，布局以脚本内联样式为准，这里仅作兜底） */
+/* 4.4 落雪画布（脚本见 /js/snow.js，布局以脚本内联样式为准，这里仅作兜底）
+   层级：背景 < 雪(z-index:1) < 正文/头部文字/页脚(z-index:2) < 侧栏/搜索等浮层
+   这样雪只会落在页面背景上，不会挡住文章和导航文字 */
 #snow-canvas {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 9999;
+  z-index: 1;
   width: 100vw;
   height: 100vh;
   display: block;
   pointer-events: none;
+}
+
+/* 正文内容、页脚、头部文字都在雪层之上，保证文字可读、雪花只在背景里飘 */
+#content-inner,
+#footer {
+  position: relative;
+  z-index: 2;
+}
+#page-header #site-info,
+#page-header #page-site-info,
+#page-header #post-info,
+#page-header #scroll-down {
+  z-index: 2;
 }
 
 /* 4.5 页脚配色：主题默认亮蓝，统一成与极简黑金风格一致的墨色 */
