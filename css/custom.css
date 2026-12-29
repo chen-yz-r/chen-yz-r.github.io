@@ -1441,3 +1441,195 @@ html[data-theme='dark'] #footer {
 #footer a:hover {
   color: #d9bb7a !important;
 }
+
+/* ---------------------------- 5. 关于页 · 极简简历 ---------------------------- */
+#page:has(.resume) .page-title {
+  display: none;
+}
+#article-container .resume {
+  --rs-text: #23201a;
+  --rs-sub: #5d584e;
+  --rs-muted: #8b8477;
+  --rs-line: rgba(35, 32, 26, 0.1);
+  --rs-strong-line: rgba(35, 32, 26, 0.55);
+  --rs-soft: rgba(176, 141, 85, 0.1);
+  --rs-accent: #8a6a37;
+  color: var(--rs-text);
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+}
+[data-theme='dark'] #article-container .resume {
+  --rs-text: #ece5d8;
+  --rs-sub: #c3bbab;
+  --rs-muted: #979080;
+  --rs-line: rgba(236, 229, 216, 0.12);
+  --rs-strong-line: rgba(236, 229, 216, 0.42);
+  --rs-soft: rgba(217, 187, 122, 0.1);
+  --rs-accent: #d9bb7a;
+}
+#article-container .resume .rs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--rs-strong-line);
+}
+#article-container .resume h1,
+#article-container .resume h2,
+#article-container .resume h3,
+#article-container .resume h1:hover,
+#article-container .resume h2:hover,
+#article-container .resume h3:hover {
+  position: static;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--rs-text);
+  transition: none;
+}
+#article-container .resume h1::before,
+#article-container .resume h2::before,
+#article-container .resume h3::before {
+  display: none;
+  content: none;
+}
+#article-container .resume .rs-name {
+  font-size: clamp(24px, 4vw, 30px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+#article-container .resume .rs-intent {
+  margin: 7px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--rs-sub);
+}
+#article-container .resume .rs-intent strong {
+  color: var(--rs-accent);
+  font-weight: 700;
+}
+#article-container .resume .rs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#article-container .resume .rs-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--rs-sub);
+  border: 1px solid var(--rs-line);
+  border-radius: 6px;
+  text-decoration: none;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+#article-container .resume .rs-links a:hover {
+  color: var(--rs-accent);
+  border-color: var(--rs-accent);
+  background: var(--rs-soft);
+  text-decoration: none;
+}
+#article-container .resume .rs-sec {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rs-line);
+}
+#article-container .resume .rs-sec:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+#article-container .resume .rs-label {
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  color: var(--rs-accent);
+  white-space: nowrap;
+}
+#article-container .resume .rs-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#article-container .resume .rs-tags li {
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--rs-text);
+  background: var(--rs-soft);
+  border-radius: 6px;
+  list-style: none;
+}
+#article-container .resume .rs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#article-container .resume .rs-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#article-container .resume .rs-item h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#article-container .resume .rs-tag {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+  color: var(--rs-muted);
+  border: 1px solid var(--rs-line);
+  border-radius: 4px;
+}
+#article-container .resume .rs-tag-doing {
+  color: var(--rs-accent);
+  background: var(--rs-soft);
+  border-color: transparent;
+}
+#article-container .resume .rs-desc {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--rs-sub);
+}
+#article-container .resume .rs-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--rs-sub);
+}
+@media (max-width: 768px) {
+  #article-container .resume .rs-head {
+    align-items: flex-start;
+  }
+  #article-container .resume .rs-sec {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 16px 0;
+  }
+  #article-container .resume .rs-label {
+    padding-top: 0;
+  }
+}
