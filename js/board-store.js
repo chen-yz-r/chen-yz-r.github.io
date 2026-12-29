@@ -1,7 +1,7 @@
 /**
  * 留言板 / 画画留言板共用的存储适配层
  * 对外暴露 createBoardStore(section)：
- *   section = 'guestbook' 或 'doodle'
+ *   section = 'guestbook'、'doodle' 或 'post'（文章评论，需额外传 { postId }）
  * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id), like(id, liked), reply(id, item) }
  * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 cloudflare（Cloudflare Worker + D1）
  */
@@ -150,7 +150,7 @@
             list.forEach(function (x) {
               if (x.id === id) rec = x;
             });
-            if (!rec) return reject(new Error('这条留言已经不存在了'));
+            if (!rec) return reject(new Error('这条内容已经不存在了'));
             var n = Number(rec.likes) || 0;
             var cur = !!rec.liked;
             if (!!liked !== cur) {
@@ -173,7 +173,7 @@
             list.forEach(function (x) {
               if (x.id === id) rec = x;
             });
-            if (!rec) return reject(new Error('这条留言已经不存在了'));
+            if (!rec) return reject(new Error('这条内容已经不存在了'));
             if (!Array.isArray(rec.replies)) rec.replies = [];
             var r = {
               id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
@@ -342,16 +342,23 @@
     return api;
   }
 
-  global.createBoardStore = function (section) {
+  global.createBoardStore = function (section, extra) {
     var sc = cfg[section] || {};
+    extra = extra || {};
+    var isPost = section === 'post';
+    var postId = String(extra.postId || '').trim();
     var opts = {
-      localKey: sc.localKey || 'rxia-' + section + '-v1',
+      localKey: isPost
+        ? (sc.localKeyPrefix || 'rxia-post-comments-') + (postId || 'unknown')
+        : sc.localKey || 'rxia-' + section + '-v1',
       localLimit: sc.localLimit || 50,
-      endpoint: sc.endpoint || section,
+      endpoint: isPost
+        ? 'posts/' + encodeURIComponent(postId || 'unknown') + '/comments'
+        : sc.endpoint || section,
       limit: sc.limit || 60,
       cloudflare: cf
     };
-    var label = section === 'doodle' ? '画作' : '留言';
+    var label = section === 'doodle' ? '画作' : isPost ? '评论' : '留言';
     var storage = cfg.storage || 'local';
     var backend = null;
     var note = '';

@@ -42,5 +42,12 @@ window.BOARD_CONFIG = {
     localLimit: 24,
     endpoint: 'doodle',
     limit: 24
+  },
+
+  // 文章底部评论区（每篇文章共用，按文章路径在浏览器本地分开存储）
+  post: {
+    localKeyPrefix: 'rxia-post-comments-v1-',
+    localLimit: 100,
+    limit: 100
   }
 };

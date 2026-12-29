@@ -83,7 +83,7 @@
 }
 
 /* 管理员模式：留言 / 画画板标题栏右侧的口令按钮（脚本见 /js/board-admin.js） */
-#guestbook .gb-wall-head .gb-count,
+:is(#guestbook, #post-comments) .gb-wall-head .gb-count,
 #doodle-wall .dw-wall-head .dw-count {
   margin-left: auto;
 }
@@ -155,7 +155,7 @@
   }
 }
 
-#guestbook {
+:is(#guestbook, #post-comments) {
   --gb-bg: var(--card-bg, #fff);
   --gb-text: var(--font-color, #4c4948);
   --gb-title: var(--text-highlight-color, #4c4948);
@@ -170,7 +170,7 @@
   color: var(--gb-text);
   font-size: 14px;
 }
-[data-theme='dark'] #guestbook {
+[data-theme='dark'] :is(#guestbook, #post-comments) {
   --gb-border: rgba(255, 255, 255, 0.14);
   --gb-soft: rgba(217, 187, 122, 0.08);
   --gb-muted: #8b93a3;
@@ -179,12 +179,12 @@
   --gb-btn-text: #1d1a15;
   --gb-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
-#guestbook * {
+:is(#guestbook, #post-comments) * {
   box-sizing: border-box;
 }
 
 /* 输入区 */
-#guestbook .gb-composer {
+:is(#guestbook, #post-comments) .gb-composer {
   padding: 18px;
   margin-bottom: 26px;
   background: var(--gb-bg);
@@ -192,28 +192,28 @@
   border-radius: 14px;
   box-shadow: var(--gb-shadow);
 }
-#guestbook .gb-composer-head {
+:is(#guestbook, #post-comments) .gb-composer-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 12px;
   margin-bottom: 14px;
 }
-#guestbook .gb-composer-title {
+:is(#guestbook, #post-comments) .gb-composer-title {
   font-size: 15px;
   font-weight: 700;
   color: var(--gb-title);
 }
-#guestbook .gb-composer-title i {
+:is(#guestbook, #post-comments) .gb-composer-title i {
   margin-right: 6px;
   color: var(--gb-accent);
 }
-#guestbook .gb-composer-sub {
+:is(#guestbook, #post-comments) .gb-composer-sub {
   font-size: 12.5px;
   color: var(--gb-muted);
 }
-#guestbook .gb-nick,
-#guestbook .gb-msg {
+:is(#guestbook, #post-comments) .gb-nick,
+:is(#guestbook, #post-comments) .gb-msg {
   display: block;
   width: 100%;
   font-family: inherit;
@@ -225,28 +225,28 @@
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-#guestbook .gb-nick {
+:is(#guestbook, #post-comments) .gb-nick {
   max-width: 220px;
   height: 40px;
   padding: 0 12px;
   margin-bottom: 10px;
 }
-#guestbook .gb-msg {
+:is(#guestbook, #post-comments) .gb-msg {
   min-height: 104px;
   padding: 10px 12px;
   line-height: 1.7;
   resize: vertical;
 }
-#guestbook .gb-nick:focus,
-#guestbook .gb-msg:focus {
+:is(#guestbook, #post-comments) .gb-nick:focus,
+:is(#guestbook, #post-comments) .gb-msg:focus {
   border-color: var(--gb-accent);
   box-shadow: 0 0 0 3px rgba(176, 141, 85, 0.16);
 }
-#guestbook .gb-nick::placeholder,
-#guestbook .gb-msg::placeholder {
+:is(#guestbook, #post-comments) .gb-nick::placeholder,
+:is(#guestbook, #post-comments) .gb-msg::placeholder {
   color: var(--gb-muted);
 }
-#guestbook .gb-bar {
+:is(#guestbook, #post-comments) .gb-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -254,15 +254,15 @@
   gap: 10px;
   margin-top: 12px;
 }
-#guestbook .gb-counter {
+:is(#guestbook, #post-comments) .gb-counter {
   font-size: 12.5px;
   color: var(--gb-muted);
   font-variant-numeric: tabular-nums;
 }
-#guestbook .gb-counter.is-near {
+:is(#guestbook, #post-comments) .gb-counter.is-near {
   color: #c08a3e;
 }
-#guestbook .gb-submit {
+:is(#guestbook, #post-comments) .gb-submit {
   height: 40px;
   padding: 0 20px;
   font-family: inherit;
@@ -276,22 +276,22 @@
   box-shadow: 0 4px 12px rgba(160, 125, 69, 0.28);
   transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
 }
-#guestbook .gb-submit:hover {
+:is(#guestbook, #post-comments) .gb-submit:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(160, 125, 69, 0.36);
 }
-#guestbook .gb-submit:disabled {
+:is(#guestbook, #post-comments) .gb-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
 }
-#guestbook .gb-submit i {
+:is(#guestbook, #post-comments) .gb-submit i {
   margin-right: 5px;
 }
 
 /* 提示 */
-#guestbook .gb-tip,
-#guestbook .gb-mode-note {
+:is(#guestbook, #post-comments) .gb-tip,
+:is(#guestbook, #post-comments) .gb-mode-note {
   margin: 12px 0 0;
   padding: 8px 12px;
   font-size: 12.5px;
@@ -299,22 +299,22 @@
   border-radius: 8px;
   word-break: break-word;
 }
-#guestbook .gb-tip {
+:is(#guestbook, #post-comments) .gb-tip {
   color: #1a7f5a;
   background: rgba(46, 213, 115, 0.12);
 }
-#guestbook .gb-tip.is-error {
+:is(#guestbook, #post-comments) .gb-tip.is-error {
   color: #c0392b;
   background: rgba(255, 107, 129, 0.12);
 }
-#guestbook .gb-mode-note {
+:is(#guestbook, #post-comments) .gb-mode-note {
   color: var(--gb-text);
   background: rgba(176, 141, 85, 0.1);
   border-left: 3px solid var(--gb-accent);
 }
 
 /* 留言墙 */
-#guestbook .gb-wall-head {
+:is(#guestbook, #post-comments) .gb-wall-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -322,20 +322,20 @@
   gap: 8px;
   margin-bottom: 14px;
 }
-#guestbook .gb-wall-title {
+:is(#guestbook, #post-comments) .gb-wall-title {
   font-size: 16px;
   font-weight: 700;
   color: var(--gb-title);
 }
-#guestbook .gb-wall-title i {
+:is(#guestbook, #post-comments) .gb-wall-title i {
   margin-right: 6px;
   color: var(--gb-accent);
 }
-#guestbook .gb-count {
+:is(#guestbook, #post-comments) .gb-count {
   font-size: 12.5px;
   color: var(--gb-muted);
 }
-#guestbook .gb-sort {
+:is(#guestbook, #post-comments) .gb-sort {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -343,7 +343,7 @@
   border: 1px solid var(--gb-border);
   border-radius: 999px;
 }
-#guestbook .gb-sort-btn {
+:is(#guestbook, #post-comments) .gb-sort-btn {
   padding: 3px 10px;
   font-family: inherit;
   font-size: 12px;
@@ -355,19 +355,19 @@
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
-#guestbook .gb-sort-btn:hover {
+:is(#guestbook, #post-comments) .gb-sort-btn:hover {
   color: var(--gb-accent);
 }
-#guestbook .gb-sort-btn.is-active {
+:is(#guestbook, #post-comments) .gb-sort-btn.is-active {
   color: var(--gb-btn-text);
   background: linear-gradient(135deg, var(--gb-accent), var(--gb-accent-2));
 }
-#guestbook .gb-list {
+:is(#guestbook, #post-comments) .gb-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-#guestbook .gb-item {
+:is(#guestbook, #post-comments) .gb-item {
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -379,11 +379,11 @@
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-#guestbook .gb-item:hover {
+:is(#guestbook, #post-comments) .gb-item:hover {
   border-color: rgba(176, 141, 85, 0.45);
   box-shadow: 0 6px 16px rgba(120, 96, 56, 0.1);
 }
-#guestbook .gb-avatar {
+:is(#guestbook, #post-comments) .gb-avatar {
   display: flex;
   flex: 0 0 40px;
   align-items: center;
@@ -398,28 +398,28 @@
   border-radius: 50%;
   user-select: none;
 }
-#guestbook .gb-item-body {
+:is(#guestbook, #post-comments) .gb-item-body {
   flex: 1 1 auto;
   min-width: 0;
 }
-#guestbook .gb-item-meta {
+:is(#guestbook, #post-comments) .gb-item-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
 }
-#guestbook .gb-item-name {
+:is(#guestbook, #post-comments) .gb-item-name {
   font-size: 14px;
   font-weight: 600;
   color: var(--gb-title);
   word-break: break-word;
 }
-#guestbook .gb-item-time {
+:is(#guestbook, #post-comments) .gb-item-time {
   font-size: 12px;
   color: var(--gb-muted);
   font-variant-numeric: tabular-nums;
 }
-#guestbook .gb-item-text {
+:is(#guestbook, #post-comments) .gb-item-text {
   margin: 5px 0 0;
   font-size: 14px;
   line-height: 1.75;
@@ -429,7 +429,7 @@
   overflow-wrap: anywhere;
 }
 /* 点赞 / 回复 操作行 */
-#guestbook .gb-actions {
+:is(#guestbook, #post-comments) .gb-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -437,7 +437,7 @@
   margin-top: 8px;
   margin-left: -4px;
 }
-#guestbook .gb-act {
+:is(#guestbook, #post-comments) .gb-act {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -452,31 +452,31 @@
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
-#guestbook .gb-act i {
+:is(#guestbook, #post-comments) .gb-act i {
   font-size: 12px;
 }
-#guestbook .gb-act:hover {
+:is(#guestbook, #post-comments) .gb-act:hover {
   color: var(--gb-accent);
   background: var(--gb-soft);
 }
-#guestbook .gb-like.is-liked,
-#guestbook .gb-like.is-liked:hover {
+:is(#guestbook, #post-comments) .gb-like.is-liked,
+:is(#guestbook, #post-comments) .gb-like.is-liked:hover {
   color: #e0566f;
 }
-#guestbook .gb-like.is-liked i {
+:is(#guestbook, #post-comments) .gb-like.is-liked i {
   color: #e0566f;
 }
-#guestbook .gb-reply-btn.is-open {
+:is(#guestbook, #post-comments) .gb-reply-btn.is-open {
   color: var(--gb-accent);
   background: var(--gb-soft);
 }
-#guestbook .gb-reply-count,
-#guestbook .gb-like-count {
+:is(#guestbook, #post-comments) .gb-reply-count,
+:is(#guestbook, #post-comments) .gb-like-count {
   font-variant-numeric: tabular-nums;
 }
 
 /* 回复列表 */
-#guestbook .gb-replies {
+:is(#guestbook, #post-comments) .gb-replies {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -486,21 +486,21 @@
   border-left: 3px solid var(--gb-accent);
   border-radius: 0 8px 8px 0;
 }
-#guestbook .gb-reply {
+:is(#guestbook, #post-comments) .gb-reply {
   font-size: 13px;
   line-height: 1.65;
   color: var(--gb-text);
   word-break: break-word;
   overflow-wrap: anywhere;
 }
-#guestbook .gb-reply-name {
+:is(#guestbook, #post-comments) .gb-reply-name {
   font-weight: 600;
   color: var(--gb-title);
 }
-#guestbook .gb-reply-name::after {
+:is(#guestbook, #post-comments) .gb-reply-name::after {
   content: '：';
 }
-#guestbook .gb-reply-time {
+:is(#guestbook, #post-comments) .gb-reply-time {
   margin-left: 6px;
   font-size: 11.5px;
   color: var(--gb-muted);
@@ -508,14 +508,14 @@
 }
 
 /* 回复输入框 */
-#guestbook .gb-reply-form {
+:is(#guestbook, #post-comments) .gb-reply-form {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
-#guestbook .gb-reply-nick,
-#guestbook .gb-reply-msg {
+:is(#guestbook, #post-comments) .gb-reply-nick,
+:is(#guestbook, #post-comments) .gb-reply-msg {
   height: 34px;
   padding: 0 10px;
   font-family: inherit;
@@ -527,20 +527,20 @@
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-#guestbook .gb-reply-nick {
+:is(#guestbook, #post-comments) .gb-reply-nick {
   flex: 0 0 110px;
 }
-#guestbook .gb-reply-msg {
+:is(#guestbook, #post-comments) .gb-reply-msg {
   flex: 1 1 160px;
   min-width: 0;
 }
-#guestbook .gb-reply-nick:focus,
-#guestbook .gb-reply-msg:focus {
+:is(#guestbook, #post-comments) .gb-reply-nick:focus,
+:is(#guestbook, #post-comments) .gb-reply-msg:focus {
   border-color: var(--gb-accent);
   box-shadow: 0 0 0 3px rgba(176, 141, 85, 0.15);
 }
-#guestbook .gb-reply-send,
-#guestbook .gb-reply-cancel {
+:is(#guestbook, #post-comments) .gb-reply-send,
+:is(#guestbook, #post-comments) .gb-reply-cancel {
   height: 34px;
   padding: 0 12px;
   font-family: inherit;
@@ -549,27 +549,27 @@
   cursor: pointer;
   transition: opacity 0.2s, color 0.2s;
 }
-#guestbook .gb-reply-send {
+:is(#guestbook, #post-comments) .gb-reply-send {
   color: var(--gb-btn-text);
   background: linear-gradient(135deg, var(--gb-accent), var(--gb-accent-2));
   border: none;
 }
-#guestbook .gb-reply-send:hover {
+:is(#guestbook, #post-comments) .gb-reply-send:hover {
   opacity: 0.9;
 }
-#guestbook .gb-reply-send i {
+:is(#guestbook, #post-comments) .gb-reply-send i {
   margin-right: 4px;
 }
-#guestbook .gb-reply-cancel {
+:is(#guestbook, #post-comments) .gb-reply-cancel {
   color: var(--gb-muted);
   background: transparent;
   border: 1px solid var(--gb-border);
 }
-#guestbook .gb-reply-cancel:hover {
+:is(#guestbook, #post-comments) .gb-reply-cancel:hover {
   color: var(--gb-text);
 }
 
-#guestbook .gb-del {
+:is(#guestbook, #post-comments) .gb-del {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -589,20 +589,20 @@
   opacity: 0;
   transition: opacity 0.2s, color 0.2s, background 0.2s;
 }
-#guestbook .gb-item:hover .gb-del,
-#guestbook .gb-del:focus {
+:is(#guestbook, #post-comments) .gb-item:hover .gb-del,
+:is(#guestbook, #post-comments) .gb-del:focus {
   opacity: 1;
 }
-#guestbook .gb-del:hover {
+:is(#guestbook, #post-comments) .gb-del:hover {
   color: #c0392b;
   background: rgba(255, 107, 129, 0.12);
 }
 @media (hover: none) {
-  #guestbook .gb-del {
+  :is(#guestbook, #post-comments) .gb-del {
     opacity: 0.75;
   }
 }
-#guestbook .gb-empty {
+:is(#guestbook, #post-comments) .gb-empty {
   margin: 0;
   padding: 36px 16px;
   font-size: 13.5px;
@@ -611,29 +611,46 @@
   border: 1px dashed var(--gb-border);
   border-radius: 12px;
 }
-#guestbook .gb-empty.is-error {
+:is(#guestbook, #post-comments) .gb-empty.is-error {
   color: #c0392b;
   border-color: rgba(255, 107, 129, 0.5);
 }
 
 @media (max-width: 768px) {
-  #guestbook .gb-composer {
+  :is(#guestbook, #post-comments) .gb-composer {
     padding: 14px;
   }
-  #guestbook .gb-nick {
+  :is(#guestbook, #post-comments) .gb-nick {
     max-width: none;
   }
-  #guestbook .gb-submit {
+  :is(#guestbook, #post-comments) .gb-submit {
     flex: 1 1 100%;
   }
-  #guestbook .gb-item {
+  :is(#guestbook, #post-comments) .gb-item {
     padding: 13px 40px 13px 13px;
   }
-  #guestbook .gb-avatar {
+  :is(#guestbook, #post-comments) .gb-avatar {
     flex-basis: 36px;
     width: 36px;
     height: 36px;
     font-size: 15px;
+  }
+}
+
+/* 文章底部评论区容器（脚本见 /js/post-comments.js） */
+#post-comments {
+  margin: 20px 0 24px;
+  padding: 18px 20px 4px;
+  background: var(--card-bg, #fff);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+[data-theme='dark'] #post-comments {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+@media (max-width: 768px) {
+  #post-comments {
+    padding: 14px 12px 2px;
   }
 }
 

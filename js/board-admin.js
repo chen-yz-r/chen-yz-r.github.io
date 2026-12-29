@@ -2,6 +2,7 @@
  * 留言板 / 画画板 的管理员模式
  * ------------------------------------------------------------
  * 页面：source/guestbook/index.md（文字留言面板 + 画画板面板）
+ *       以及每篇文章底部的评论区（#post-comments，由 /js/post-comments.js 生成）
  * 作用：在「大家的留言 / 大家的涂鸦」标题右侧放一个「管理员」按钮。
  *   · 点击后输入管理员口令（口令在 Worker 里：环境变量 ADMIN_TOKEN 或 worker.js 的 DEFAULT_ADMIN_TOKEN）
  *   · 口令校验通过后，每条留言 / 每张画作右上角出现删除按钮，点击即可删除
@@ -69,7 +70,7 @@
         admin.clearToken();
         return;
       }
-      var input = window.prompt('请输入管理员口令（仅用于删除留言 / 画作）：');
+      var input = window.prompt('请输入管理员口令（仅用于删除评论 / 留言 / 画作）：');
       if (input === null) return;
       var token = String(input).trim();
       if (!token) {
@@ -80,7 +81,7 @@
       verifyToken(token)
         .then(function () {
           admin.setToken(token);
-          window.alert('已进入管理员模式：把鼠标移到留言或画作上，右上角会出现删除按钮。');
+          window.alert('已进入管理员模式：把鼠标移到评论、留言或画作上，右上角会出现删除按钮。');
         })
         .catch(function (err) {
           window.alert('进入管理员模式失败：' + (err && err.message ? err.message : '未知错误'));
@@ -95,7 +96,11 @@
   }
 
   function mount() {
-    var heads = [document.querySelector('#guestbook .gb-wall-head'), document.querySelector('#doodle-wall .dw-wall-head')];
+    var heads = [
+      document.querySelector('#guestbook .gb-wall-head'),
+      document.querySelector('#doodle-wall .dw-wall-head'),
+      document.querySelector('#post-comments .gb-wall-head')
+    ];
     heads.forEach(function (head) {
       if (!head || head.querySelector('.board-admin-btn')) return;
       var btn = createButton();
