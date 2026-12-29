@@ -408,6 +408,11 @@
     if (e.key === 'Escape' && modalEl.classList.contains('is-open')) closeModal();
   });
 
+  // 管理员模式切换后重新渲染，让删除按钮显示 / 隐藏
+  window.addEventListener('rxia-admin-change', function () {
+    renderWall();
+  });
+
   /* ============================ 首次加载 ============================ */
 
   emptyEl.textContent = '正在加载画作…';

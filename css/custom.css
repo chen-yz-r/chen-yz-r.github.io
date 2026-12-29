@@ -81,6 +81,68 @@
 .board-panel[hidden] {
   display: none !important;
 }
+
+/* 管理员模式：留言 / 画画板标题栏右侧的口令按钮（脚本见 /js/board-admin.js） */
+#guestbook .gb-wall-head .gb-count,
+#doodle-wall .dw-wall-head .dw-count {
+  margin-left: auto;
+}
+.board-admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  margin-left: 10px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #8a6a37;
+  background: transparent;
+  border: 1px dashed rgba(176, 141, 85, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: color 0.2s, background 0.2s, border-color 0.2s, opacity 0.2s;
+}
+.board-admin-btn:hover {
+  color: #6f5226;
+  background: rgba(176, 141, 85, 0.1);
+  border-color: rgba(176, 141, 85, 0.7);
+  opacity: 1;
+}
+.board-admin-btn.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, #a07d45, #7f5f30);
+  border-color: transparent;
+  opacity: 1;
+}
+.board-admin-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.board-admin-btn i {
+  font-size: 11.5px;
+}
+[data-theme='dark'] .board-admin-btn {
+  color: #d9bb7a;
+  border-color: rgba(217, 187, 122, 0.45);
+}
+[data-theme='dark'] .board-admin-btn:hover {
+  color: #f1dfb8;
+  background: rgba(217, 187, 122, 0.1);
+}
+[data-theme='dark'] .board-admin-btn.is-active {
+  color: #1d1a15;
+  background: linear-gradient(135deg, #d9bb7a, #b08d55);
+}
+@media (max-width: 768px) {
+  .board-admin-btn {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+}
 @media (max-width: 768px) {
   .board-tabs {
     display: flex;

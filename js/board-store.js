@@ -11,6 +11,45 @@
   var cfg = global.BOARD_CONFIG || {};
   var cf = cfg.cloudflare || {};
   var REQUEST_TIMEOUT = 15000;
+  var ADMIN_KEY = 'rxia-admin-token';
+
+  // 管理员口令只存在当前标签页的 sessionStorage：关掉标签页即失效，不会留在电脑上
+  function getAdminToken() {
+    try {
+      return sessionStorage.getItem(ADMIN_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function setAdminToken(token) {
+    try {
+      if (token) sessionStorage.setItem(ADMIN_KEY, token);
+      else sessionStorage.removeItem(ADMIN_KEY);
+    } catch (e) {
+      /* 隐私模式等场景下忽略 */
+    }
+  }
+  function notifyAdminChange() {
+    try {
+      global.dispatchEvent(new Event('rxia-admin-change'));
+    } catch (e) {
+      /* 忽略 */
+    }
+  }
+  global.RXIA_ADMIN = {
+    getToken: getAdminToken,
+    setToken: function (token) {
+      setAdminToken(token);
+      notifyAdminChange();
+    },
+    clearToken: function () {
+      setAdminToken('');
+      notifyAdminChange();
+    },
+    isAdmin: function () {
+      return !!getAdminToken();
+    }
+  };
 
   // 本地演示：localStorage
   function createLocalBackend(opts) {
@@ -114,7 +153,11 @@
               return {};
             })
             .then(function (data) {
-              if (!res.ok) throw new Error((data && data.error) || 'HTTP ' + res.status);
+              if (!res.ok) {
+                var e = new Error((data && data.error) || 'HTTP ' + res.status);
+                e.status = res.status;
+                throw e;
+              }
               return data;
             });
         })
@@ -140,9 +183,8 @@
       };
     }
 
-    return {
+    var api = {
       mode: 'cloudflare',
-      canDelete: false,
       list: function () {
         return request(url + '?limit=' + (opts.limit || 60), {
           method: 'GET',
@@ -162,10 +204,28 @@
           return toItem(data.item || {});
         });
       },
-      remove: function () {
-        return Promise.reject(new Error('云端模式不支持删除'));
+      // 只有输入管理员口令后才允许删除；删除失败（口令过期/错误）时自动退出管理员模式
+      remove: function (id) {
+        var token = getAdminToken();
+        if (!token) return Promise.reject(new Error('请先点击「管理员」输入口令'));
+        return request(url + '/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token }
+        }).catch(function (err) {
+          if (err && (err.status === 401 || err.status === 503)) {
+            setAdminToken('');
+            notifyAdminChange();
+          }
+          throw err;
+        });
       }
     };
+    Object.defineProperty(api, 'canDelete', {
+      get: function () {
+        return !!getAdminToken();
+      }
+    });
+    return api;
   }
 
   global.createBoardStore = function (section) {
