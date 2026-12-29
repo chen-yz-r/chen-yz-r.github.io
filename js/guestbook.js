@@ -54,6 +54,14 @@
     return out;
   }
 
+  // 昵称记忆：发布 / 回复成功后记住昵称，下次打开页面或展开回复框时自动填好
+  function savedNickname() {
+    return window.RXIA_NICK && typeof window.RXIA_NICK.get === 'function' ? window.RXIA_NICK.get() : '';
+  }
+  function rememberNickname(name) {
+    if (window.RXIA_NICK && typeof window.RXIA_NICK.set === 'function') window.RXIA_NICK.set(name);
+  }
+
   function initBoardWidget(root, options) {
     if (!root) return null;
     options = options || {};
@@ -127,8 +135,24 @@
     var openReplyId = ''; // 当前展开回复框的条目 id
     var focusReplyId = ''; // 下一次渲染后需要聚焦回复输入框的条目 id
     var replyDrafts = {}; // id -> { nickname, message }，避免重绘时丢失已输入内容
+    var replyTargets = {}; // id -> { replyId, nickname }，回复某条回复时的目标；空表示直接回复留言
     var likeBusy = {};
     var replyBusy = false;
+
+    nickInput.value = savedNickname().slice(0, MAX_NICK);
+
+    // 同一页面里其他区块（如画画板）记住新昵称后，同步到这里的昵称框
+    window.addEventListener('rxia-nick-change', function (e) {
+      var detail = e && e.detail ? e.detail : {};
+      var nick = detail.nickname || savedNickname();
+      if (!nick) return;
+      if (document.activeElement !== nickInput) nickInput.value = nick.slice(0, MAX_NICK);
+      var prev = detail.previous || '';
+      Array.prototype.forEach.call(root.querySelectorAll('.gb-reply-nick'), function (inp) {
+        if (document.activeElement === inp) return;
+        if (!inp.value || inp.value === prev) inp.value = nick.slice(0, REPLY_NICK_MAX);
+      });
+    });
 
     if (backend.note && backend.showModeTip) {
       modeNoteEl.textContent = backend.note;
@@ -205,8 +229,9 @@
           items.unshift(rec);
           if (items.length > MAX_SHOW) items.length = MAX_SHOW;
           render();
+          rememberNickname(nickname);
           msgInput.value = '';
-          nickInput.value = '';
+          nickInput.value = nickname;
           updateCounter();
           setTip(text.publishSuccess, false);
           msgInput.focus();
@@ -290,7 +315,7 @@
 
     /* ============================ 回复 ============================ */
 
-    function submitReply(item, rawMsg, rawNick) {
+    function submitReply(item, rawMsg, rawNick, target) {
       if (replyBusy) return;
       var nickname = (rawNick || '').trim().slice(0, REPLY_NICK_MAX);
       if (!nickname) {
@@ -307,12 +332,18 @@
       replyBusy = true;
       setTip('', false);
       backend
-        .reply(item.id, { nickname: nickname, message: message })
+        .reply(item.id, {
+          nickname: nickname,
+          message: message,
+          replyToId: target && target.replyId ? target.replyId : ''
+        })
         .then(function (rec) {
           replyBusy = false;
           if (!Array.isArray(item.replies)) item.replies = [];
           item.replies.push(rec);
+          rememberNickname(nickname);
           delete replyDrafts[item.id];
+          delete replyTargets[item.id];
           if (openReplyId === item.id) openReplyId = '';
           setTip('回复发布成功！', false);
           render();
@@ -378,9 +409,11 @@
         e.stopPropagation();
         if (openReplyId === item.id) {
           openReplyId = '';
+          delete replyTargets[item.id];
         } else {
           openReplyId = item.id;
           focusReplyId = item.id;
+          delete replyTargets[item.id];
         }
         render();
       });
@@ -397,9 +430,32 @@
         var row = el('div', 'gb-reply');
         var name = (r.nickname || '').trim() || '匿名访客';
         row.appendChild(el('span', 'gb-reply-name', name));
+
+        // 这条回复是回复另一条回复时，标出被回复的人
+        var replyToName = (r.replyToName || '').trim();
+        if (replyToName) {
+          row.appendChild(el('span', 'gb-reply-at', '回复 @' + replyToName));
+        }
+
         row.appendChild(el('span', 'gb-reply-text', (r.message || '').trim()));
         var t = formatTime(r.createdAt);
         if (t) row.appendChild(el('time', 'gb-reply-time', t));
+
+        var toBtn = el('button', 'gb-reply-to', '回复');
+        toBtn.type = 'button';
+        toBtn.title = '回复 ' + name;
+        toBtn.setAttribute('aria-label', '回复 ' + name);
+        var active = replyTargets[item.id];
+        if (active && active.replyId === r.id) toBtn.classList.add('is-active');
+        toBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          replyTargets[item.id] = { replyId: r.id, nickname: name };
+          openReplyId = item.id;
+          focusReplyId = item.id;
+          render();
+        });
+        row.appendChild(toBtn);
+
         wrap.appendChild(row);
       });
       return wrap;
@@ -407,7 +463,23 @@
 
     function buildReplyForm(item) {
       var form = el('form', 'gb-reply-form');
+      var target = replyTargets[item.id] || null;
       var draft = replyDrafts[item.id] || { nickname: '', message: '' };
+
+      // 正在回复某条回复时，表单顶部显示目标，可取消改为直接回复留言
+      if (target && target.replyId) {
+        var chip = el('div', 'gb-reply-target');
+        chip.appendChild(document.createTextNode('回复 @' + target.nickname));
+        var untarget = el('button', 'gb-reply-untarget', '取消');
+        untarget.type = 'button';
+        untarget.setAttribute('aria-label', '取消回复这条回复');
+        untarget.addEventListener('click', function () {
+          delete replyTargets[item.id];
+          render();
+        });
+        chip.appendChild(untarget);
+        form.appendChild(chip);
+      }
 
       var nick = document.createElement('input');
       nick.type = 'text';
@@ -416,13 +488,14 @@
       nick.placeholder = '昵称（必填）';
       nick.autocomplete = 'off';
       nick.setAttribute('aria-label', '回复昵称');
-      nick.value = draft.nickname || '';
+      nick.value = draft.nickname || savedNickname().slice(0, REPLY_NICK_MAX);
 
+      var targetName = target && target.replyId ? target.nickname : ((item.nickname || '').trim() || '匿名访客');
       var msg = document.createElement('input');
       msg.type = 'text';
       msg.className = 'gb-reply-msg';
       msg.maxLength = REPLY_MAX;
-      msg.placeholder = text.replyToPrefix + ((item.nickname || '').trim() || '匿名访客') + '…（最多 ' + REPLY_MAX + ' 字）';
+      msg.placeholder = text.replyToPrefix + targetName + '…（最多 ' + REPLY_MAX + ' 字）';
       msg.autocomplete = 'off';
       msg.setAttribute('aria-label', '回复内容');
       msg.value = draft.message || '';
@@ -441,6 +514,7 @@
       cancel.type = 'button';
       cancel.addEventListener('click', function () {
         delete replyDrafts[item.id];
+        delete replyTargets[item.id];
         if (openReplyId === item.id) openReplyId = '';
         render();
       });
@@ -452,7 +526,7 @@
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        submitReply(item, msg.value, nick.value);
+        submitReply(item, msg.value, nick.value, replyTargets[item.id] || null);
       });
 
       if (focusReplyId === item.id) {
@@ -531,6 +605,7 @@
                   return x.id !== item.id;
                 });
                 delete replyDrafts[item.id];
+                delete replyTargets[item.id];
                 if (openReplyId === item.id) openReplyId = '';
                 render();
               })

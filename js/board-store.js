@@ -4,6 +4,8 @@
  *   section = 'guestbook'、'doodle' 或 'post'（文章评论，需额外传 { postId }）
  * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id), like(id, liked), reply(id, item),
  *        addComment(doodleId, item), removeComment(doodleId, commentId) }
+ * reply 的 item 可带 replyToId（回复某条回复）；addComment 的 item 可带 replyToId（回复画作下的某条评论 / 回复）
+ * 另外暴露 window.RXIA_NICK（get / set），用 localStorage 记住访客上次填写的昵称。
  * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 cloudflare（Cloudflare Worker + D1）
  */
 (function (global) {
@@ -50,6 +52,37 @@
     isAdmin: function () {
       return !!getAdminToken();
     }
+  };
+
+  // 昵称记忆：发布留言 / 评论 / 回复成功后记住昵称，下次自动填好，改掉后也会更新
+  var NICK_KEY = 'rxia-nickname-v1';
+  function getNickname() {
+    try {
+      return String(localStorage.getItem(NICK_KEY) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+  function setNickname(value) {
+    var text = String(value || '').trim();
+    if (!text) return;
+    var previous = getNickname();
+    try {
+      localStorage.setItem(NICK_KEY, text);
+    } catch (e) {
+      /* 隐私模式等场景下忽略 */
+    }
+    if (previous !== text) {
+      try {
+        global.dispatchEvent(new CustomEvent('rxia-nick-change', { detail: { nickname: text, previous: previous } }));
+      } catch (e) {
+        /* 忽略不支持 CustomEvent 的环境 */
+      }
+    }
+  }
+  global.RXIA_NICK = {
+    get: getNickname,
+    set: setNickname
   };
 
   // 访客标识：用于点赞去重（同一个浏览器对同一条留言只能赞一次），存在 localStorage
@@ -182,11 +215,23 @@
             var nickname = String(item.nickname || '').trim();
             if (!nickname) return reject(new Error('请先填写昵称'));
             if (!Array.isArray(rec.replies)) rec.replies = [];
+            var replyToId = String(item.replyToId || '').trim();
+            var replyToName = '';
+            if (replyToId) {
+              var target = null;
+              rec.replies.forEach(function (x) {
+                if (x.id === replyToId) target = x;
+              });
+              if (!target) return reject(new Error('要回复的评论已经不存在了'));
+              replyToName = target.nickname || '';
+            }
             var r = {
               id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
               nickname: nickname,
               message: item.message || '',
-              createdAt: new Date().toISOString()
+              createdAt: new Date().toISOString(),
+              replyToId: replyToId,
+              replyToName: replyToName
             };
             rec.replies.push(r);
             write(list);
@@ -210,11 +255,23 @@
             });
             if (!rec) return reject(new Error('这张画作已经不存在了'));
             if (!Array.isArray(rec.comments)) rec.comments = [];
+            var replyToId = String(item.replyToId || '').trim();
+            var replyToName = '';
+            if (replyToId) {
+              var target = null;
+              rec.comments.forEach(function (x) {
+                if (x.id === replyToId) target = x;
+              });
+              if (!target) return reject(new Error('要回复的评论已经不存在了'));
+              replyToName = target.nickname || '';
+            }
             var cmt = {
               id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
               nickname: nickname,
               message: message,
-              createdAt: new Date().toISOString()
+              createdAt: new Date().toISOString(),
+              replyToId: replyToId,
+              replyToName: replyToName
             };
             rec.comments.push(cmt);
             write(list);
@@ -234,8 +291,16 @@
             });
             if (!rec) return reject(new Error('这张画作已经不存在了'));
             if (Array.isArray(rec.comments)) {
+              // 连同它下面的回复一起删掉
+              var removeIds = [commentId];
+              for (var i = 0; i < removeIds.length; i++) {
+                for (var j = 0; j < rec.comments.length; j++) {
+                  var c = rec.comments[j];
+                  if (c.replyToId === removeIds[i] && removeIds.indexOf(c.id) === -1) removeIds.push(c.id);
+                }
+              }
               rec.comments = rec.comments.filter(function (c) {
-                return c.id !== commentId;
+                return removeIds.indexOf(c.id) === -1;
               });
             }
             write(list);
@@ -315,7 +380,9 @@
         id: r.id || '',
         nickname: r.nickname || '',
         message: r.message || '',
-        createdAt: r.createdAt || ''
+        createdAt: r.createdAt || '',
+        replyToId: r.replyToId || '',
+        replyToName: r.replyToName || ''
       };
     }
 
@@ -368,19 +435,23 @@
         });
       },
       reply: function (id, item) {
+        var body = { nickname: item.nickname, message: item.message };
+        if (item.replyToId) body.replyToId = item.replyToId;
         return request(url + '/' + encodeURIComponent(id) + '/reply', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nickname: item.nickname, message: item.message })
+          body: JSON.stringify(body)
         }).then(function (data) {
-          return toItem(data.item || {});
+          return mapComment(data.item || {});
         });
       },
       addComment: function (doodleId, item) {
+        var body = { nickname: item.nickname, message: item.message };
+        if (item.replyToId) body.replyToId = item.replyToId;
         return request(url + '/' + encodeURIComponent(doodleId) + '/comments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nickname: item.nickname, message: item.message })
+          body: JSON.stringify(body)
         }).then(function (data) {
           return mapComment(data.item || {});
         });

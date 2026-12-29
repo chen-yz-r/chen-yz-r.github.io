@@ -19,6 +19,14 @@
   }
   var modeNote = backend.note || '';
 
+  // 昵称记忆：发布画作 / 评论 / 回复成功后记住昵称，下次自动填好
+  function savedNick() {
+    return window.RXIA_NICK && typeof window.RXIA_NICK.get === 'function' ? window.RXIA_NICK.get() : '';
+  }
+  function rememberNick(name) {
+    if (window.RXIA_NICK && typeof window.RXIA_NICK.set === 'function') window.RXIA_NICK.set(name);
+  }
+
   var COLORS = ['#2f3542', '#ff6b81', '#ffa502', '#2ed573', '#1e90ff', '#9c88ff', '#8d6e63'];
   var DEFAULT_COLOR = COLORS[0];
   var MAX_UNDO = 12;
@@ -89,6 +97,21 @@
     modeNoteEl.hidden = false;
   }
 
+  nickInput.value = savedNick().slice(0, 16);
+
+  // 同一页面里其他区块（如文字留言）记住新昵称后，同步到这里的昵称框
+  window.addEventListener('rxia-nick-change', function (e) {
+    var detail = e && e.detail ? e.detail : {};
+    var nick = detail.nickname || savedNick();
+    if (!nick) return;
+    if (document.activeElement !== nickInput) nickInput.value = nick.slice(0, 16);
+    var prev = detail.previous || '';
+    Array.prototype.forEach.call(root.querySelectorAll('.dw-cnick'), function (inp) {
+      if (document.activeElement === inp) return;
+      if (!inp.value || inp.value === prev) inp.value = nick.slice(0, 20);
+    });
+  });
+
   /* ============================ 画布逻辑 ============================ */
 
   var color = DEFAULT_COLOR;
@@ -102,6 +125,7 @@
   var openComments = {}; // 展开评论区的画作 id
   var focusCommentId = ''; // 下一次渲染后聚焦评论输入框的画作 id
   var commentDrafts = {}; // 画作 id -> { nickname, message }
+  var commentReplyTargets = {}; // 画作 id -> { commentId, nickname }，回复某条评论 / 回复时的目标
   var commentBusy = {}; // 画作 id -> 提交中
   var panelNotice = {}; // 画作 id -> { text, isError }
 
@@ -280,7 +304,8 @@
         renderWall();
         paintWhite();
         undoStack = [];
-        nickInput.value = '';
+        rememberNick(nickname);
+        nickInput.value = nickname;
         msgInput.value = '';
         setTip('发布成功，谢谢你的涂鸦！它已经出现在下面的涂鸦墙里了 🎉', false);
         if (wallEl.scrollIntoView) wallEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -353,6 +378,7 @@
     }
     if (message.length > 200) message = message.slice(0, 200);
 
+    var target = commentReplyTargets[item.id] || null;
     commentBusy[item.id] = true;
     var sendBtn = panel.querySelector('.dw-csend');
     if (sendBtn) {
@@ -362,12 +388,18 @@
     if (tip) tip.hidden = true;
 
     backend
-      .addComment(item.id, { nickname: nickname, message: message })
+      .addComment(item.id, {
+        nickname: nickname,
+        message: message,
+        replyToId: target && target.commentId ? target.commentId : ''
+      })
       .then(function (rec) {
         delete commentBusy[item.id];
         if (!Array.isArray(item.comments)) item.comments = [];
         item.comments.push(rec);
+        rememberNick(nickname);
         delete commentDrafts[item.id];
+        delete commentReplyTargets[item.id];
         panelNotice[item.id] = { text: '评论发布成功！', isError: false };
         renderWall();
       })
@@ -381,12 +413,26 @@
       });
   }
 
+  function removeCommentTree(item, rootId) {
+    var comments = Array.isArray(item.comments) ? item.comments : [];
+    var ids = [rootId];
+    for (var i = 0; i < ids.length; i++) {
+      for (var j = 0; j < comments.length; j++) {
+        var c = comments[j];
+        if (c.replyToId === ids[i] && ids.indexOf(c.id) === -1) ids.push(c.id);
+      }
+    }
+    return ids;
+  }
+
   function buildCommentPanel(item) {
     var panel = makeEl('section', 'dw-cpanel');
     panel.setAttribute('data-doodle-id', item.id);
 
     var list = makeEl('div', 'dw-cpanel-list');
     var comments = Array.isArray(item.comments) ? item.comments : [];
+    var target = commentReplyTargets[item.id] || null;
+
     if (!comments.length) {
       list.appendChild(makeEl('p', 'dw-citem-empty', '还没有评论，来说两句吧～'));
     } else {
@@ -394,10 +440,31 @@
         var row = makeEl('div', 'dw-citem');
         var head = makeEl('div', 'dw-citem-head');
         head.appendChild(makeEl('span', 'dw-citem-name', (c.nickname || '').trim() || '匿名访客'));
+        var replyToName = (c.replyToName || '').trim();
+        if (replyToName) {
+          head.appendChild(makeEl('span', 'dw-citem-at', '回复 @' + replyToName));
+        }
         var t = formatTime(c.createdAt);
         if (t) head.appendChild(makeEl('time', 'dw-citem-time', t));
         row.appendChild(head);
         row.appendChild(makeEl('p', 'dw-citem-text', (c.message || '').trim()));
+
+        var tools = makeEl('div', 'dw-citem-tools');
+        var replyBtn = makeEl('button', 'dw-creply-btn' + (target && target.commentId === c.id ? ' is-active' : ''), '回复');
+        replyBtn.type = 'button';
+        replyBtn.title = '回复 ' + ((c.nickname || '').trim() || '匿名访客');
+        replyBtn.setAttribute('aria-label', replyBtn.title);
+        replyBtn.addEventListener('click', function () {
+          commentReplyTargets[item.id] = {
+            commentId: c.id,
+            nickname: (c.nickname || '').trim() || '匿名访客'
+          };
+          focusCommentId = item.id;
+          renderWall();
+        });
+        tools.appendChild(replyBtn);
+        row.appendChild(tools);
+
         if (backend.canDelete) {
           var del = makeEl('button', 'dw-citem-del');
           del.type = 'button';
@@ -405,13 +472,17 @@
           del.setAttribute('aria-label', '删除评论');
           del.innerHTML = '<i class="fas fa-xmark"></i>';
           del.addEventListener('click', function () {
-            if (!window.confirm('确定删除这条评论吗？删除后无法恢复。')) return;
+            if (!window.confirm('确定删除这条评论吗？它下面的回复也会一起删除，删除后无法恢复。')) return;
             backend
               .removeComment(item.id, c.id)
               .then(function () {
+                var ids = removeCommentTree(item, c.id);
                 item.comments = (item.comments || []).filter(function (x) {
-                  return x.id !== c.id;
+                  return ids.indexOf(x.id) === -1;
                 });
+                if (commentReplyTargets[item.id] && ids.indexOf(commentReplyTargets[item.id].commentId) !== -1) {
+                  delete commentReplyTargets[item.id];
+                }
                 renderWall();
               })
               .catch(function (err) {
@@ -438,6 +509,21 @@
     var form = makeEl('form', 'dw-cform');
     var draft = commentDrafts[item.id] || { nickname: '', message: '' };
 
+    // 正在回复某条评论 / 回复时，表单顶部显示目标，可取消改为直接评论画作
+    if (target && target.commentId) {
+      var chip = makeEl('div', 'dw-creply-target');
+      chip.appendChild(document.createTextNode('回复 @' + target.nickname));
+      var untarget = makeEl('button', 'dw-creply-untarget', '取消');
+      untarget.type = 'button';
+      untarget.setAttribute('aria-label', '取消回复这条评论');
+      untarget.addEventListener('click', function () {
+        delete commentReplyTargets[item.id];
+        renderWall();
+      });
+      chip.appendChild(untarget);
+      form.appendChild(chip);
+    }
+
     var nick = document.createElement('input');
     nick.type = 'text';
     nick.className = 'dw-cnick';
@@ -445,13 +531,16 @@
     nick.placeholder = '昵称（必填）';
     nick.autocomplete = 'off';
     nick.setAttribute('aria-label', '评论昵称');
-    nick.value = draft.nickname || '';
+    nick.value = draft.nickname || savedNick().slice(0, 20);
 
     var msg = document.createElement('input');
     msg.type = 'text';
     msg.className = 'dw-cmsg';
     msg.maxLength = 200;
-    msg.placeholder = '写评论…（最多 200 字）';
+    msg.placeholder =
+      target && target.commentId
+        ? '回复 @' + target.nickname + '…（最多 200 字）'
+        : '写评论…（最多 200 字）';
     msg.autocomplete = 'off';
     msg.setAttribute('aria-label', '评论内容');
     msg.value = draft.message || '';
@@ -571,6 +660,7 @@
               });
               delete openComments[item.id];
               delete commentDrafts[item.id];
+              delete commentReplyTargets[item.id];
               renderWall();
             })
             .catch(function (err) {
