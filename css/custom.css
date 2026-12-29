@@ -316,8 +316,10 @@
 /* 留言墙 */
 #guestbook .gb-wall-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 14px;
 }
 #guestbook .gb-wall-title {
@@ -332,6 +334,33 @@
 #guestbook .gb-count {
   font-size: 12.5px;
   color: var(--gb-muted);
+}
+#guestbook .gb-sort {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--gb-soft);
+  border: 1px solid var(--gb-border);
+  border-radius: 999px;
+}
+#guestbook .gb-sort-btn {
+  padding: 3px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gb-muted);
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+#guestbook .gb-sort-btn:hover {
+  color: var(--gb-accent);
+}
+#guestbook .gb-sort-btn.is-active {
+  color: var(--gb-btn-text);
+  background: linear-gradient(135deg, var(--gb-accent), var(--gb-accent-2));
 }
 #guestbook .gb-list {
   display: flex;
@@ -399,6 +428,147 @@
   word-break: break-word;
   overflow-wrap: anywhere;
 }
+/* 点赞 / 回复 操作行 */
+#guestbook .gb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  margin-left: -4px;
+}
+#guestbook .gb-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gb-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+#guestbook .gb-act i {
+  font-size: 12px;
+}
+#guestbook .gb-act:hover {
+  color: var(--gb-accent);
+  background: var(--gb-soft);
+}
+#guestbook .gb-like.is-liked,
+#guestbook .gb-like.is-liked:hover {
+  color: #e0566f;
+}
+#guestbook .gb-like.is-liked i {
+  color: #e0566f;
+}
+#guestbook .gb-reply-btn.is-open {
+  color: var(--gb-accent);
+  background: var(--gb-soft);
+}
+#guestbook .gb-reply-count,
+#guestbook .gb-like-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 回复列表 */
+#guestbook .gb-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px 8px 12px;
+  background: var(--gb-soft);
+  border-left: 3px solid var(--gb-accent);
+  border-radius: 0 8px 8px 0;
+}
+#guestbook .gb-reply {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--gb-text);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+#guestbook .gb-reply-name {
+  font-weight: 600;
+  color: var(--gb-title);
+}
+#guestbook .gb-reply-name::after {
+  content: '：';
+}
+#guestbook .gb-reply-time {
+  margin-left: 6px;
+  font-size: 11.5px;
+  color: var(--gb-muted);
+  white-space: nowrap;
+}
+
+/* 回复输入框 */
+#guestbook .gb-reply-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+#guestbook .gb-reply-nick,
+#guestbook .gb-reply-msg {
+  height: 34px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--gb-text);
+  background: var(--gb-soft);
+  border: 1px solid var(--gb-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#guestbook .gb-reply-nick {
+  flex: 0 0 110px;
+}
+#guestbook .gb-reply-msg {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+#guestbook .gb-reply-nick:focus,
+#guestbook .gb-reply-msg:focus {
+  border-color: var(--gb-accent);
+  box-shadow: 0 0 0 3px rgba(176, 141, 85, 0.15);
+}
+#guestbook .gb-reply-send,
+#guestbook .gb-reply-cancel {
+  height: 34px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s, color 0.2s;
+}
+#guestbook .gb-reply-send {
+  color: var(--gb-btn-text);
+  background: linear-gradient(135deg, var(--gb-accent), var(--gb-accent-2));
+  border: none;
+}
+#guestbook .gb-reply-send:hover {
+  opacity: 0.9;
+}
+#guestbook .gb-reply-send i {
+  margin-right: 4px;
+}
+#guestbook .gb-reply-cancel {
+  color: var(--gb-muted);
+  background: transparent;
+  border: 1px solid var(--gb-border);
+}
+#guestbook .gb-reply-cancel:hover {
+  color: var(--gb-text);
+}
+
 #guestbook .gb-del {
   position: absolute;
   top: 10px;

@@ -2,7 +2,7 @@
  * 留言板 / 画画留言板共用的存储适配层
  * 对外暴露 createBoardStore(section)：
  *   section = 'guestbook' 或 'doodle'
- * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id) }
+ * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id), like(id, liked), reply(id, item) }
  * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 cloudflare（Cloudflare Worker + D1）
  */
 (function (global) {
@@ -51,6 +51,24 @@
     }
   };
 
+  // 访客标识：用于点赞去重（同一个浏览器对同一条留言只能赞一次），存在 localStorage
+  var VISITOR_KEY = 'rxia-visitor-v1';
+  function getVisitorId() {
+    try {
+      var v = localStorage.getItem(VISITOR_KEY) || '';
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) {
+        v =
+          global.crypto && typeof global.crypto.randomUUID === 'function'
+            ? global.crypto.randomUUID()
+            : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(VISITOR_KEY, v);
+      }
+      return v;
+    } catch (e) {
+      return '';
+    }
+  }
+
   // 本地演示：localStorage
   function createLocalBackend(opts) {
     var key = opts.localKey;
@@ -86,7 +104,20 @@
       mode: 'local',
       canDelete: true,
       list: function () {
-        return Promise.resolve(read());
+        return Promise.resolve(
+          read().map(function (x) {
+            return {
+              id: x.id,
+              nickname: x.nickname || '',
+              message: x.message || '',
+              image: x.image || '',
+              createdAt: x.createdAt || '',
+              likes: Number(x.likes) || 0,
+              liked: !!x.liked,
+              replies: Array.isArray(x.replies) ? x.replies : []
+            };
+          })
+        );
       },
       add: function (item) {
         return new Promise(function (resolve, reject) {
@@ -95,7 +126,10 @@
             nickname: item.nickname,
             message: item.message,
             image: item.image || '',
-            createdAt: new Date().toISOString()
+            createdAt: new Date().toISOString(),
+            likes: 0,
+            liked: false,
+            replies: []
           };
           var list = read();
           list.unshift(rec);
@@ -103,6 +137,53 @@
           try {
             write(list);
             resolve(rec);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+      like: function (id, liked) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var list = read();
+            var rec = null;
+            list.forEach(function (x) {
+              if (x.id === id) rec = x;
+            });
+            if (!rec) return reject(new Error('这条留言已经不存在了'));
+            var n = Number(rec.likes) || 0;
+            var cur = !!rec.liked;
+            if (!!liked !== cur) {
+              n = Math.max(0, n + (liked ? 1 : -1));
+              rec.likes = n;
+              rec.liked = !!liked;
+              write(list);
+            }
+            resolve({ liked: !!rec.liked, likes: n });
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+      reply: function (id, item) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var list = read();
+            var rec = null;
+            list.forEach(function (x) {
+              if (x.id === id) rec = x;
+            });
+            if (!rec) return reject(new Error('这条留言已经不存在了'));
+            if (!Array.isArray(rec.replies)) rec.replies = [];
+            var r = {
+              id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+              nickname: item.nickname || '匿名访客',
+              message: item.message || '',
+              createdAt: new Date().toISOString()
+            };
+            rec.replies.push(r);
+            write(list);
+            resolve(r);
           } catch (err) {
             reject(err);
           }
@@ -174,19 +255,34 @@
     }
 
     function toItem(o) {
+      var replies = Array.isArray(o.replies)
+        ? o.replies.map(function (r) {
+            return {
+              id: r.id || '',
+              nickname: r.nickname || '',
+              message: r.message || '',
+              createdAt: r.createdAt || ''
+            };
+          })
+        : [];
       return {
         id: o.id,
         nickname: o.nickname || '',
         message: o.message || '',
         image: o.image || '',
-        createdAt: o.createdAt || ''
+        createdAt: o.createdAt || '',
+        likes: Number(o.likes) || 0,
+        liked: !!o.liked,
+        replies: replies
       };
     }
 
     var api = {
       mode: 'cloudflare',
       list: function () {
-        return request(url + '?limit=' + (opts.limit || 60), {
+        var visitorId = getVisitorId();
+        var target = url + '?limit=' + (opts.limit || 60) + (visitorId ? '&visitorId=' + encodeURIComponent(visitorId) : '');
+        return request(target, {
           method: 'GET',
           headers: { Accept: 'application/json' }
         }).then(function (data) {
@@ -200,6 +296,24 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
+        }).then(function (data) {
+          return toItem(data.item || {});
+        });
+      },
+      like: function (id, liked) {
+        var visitorId = getVisitorId();
+        if (!visitorId) return Promise.reject(new Error('浏览器禁用了本地存储，无法点赞'));
+        return request(url + '/' + encodeURIComponent(id) + '/like', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ visitorId: visitorId, action: liked ? 'like' : 'unlike' })
+        });
+      },
+      reply: function (id, item) {
+        return request(url + '/' + encodeURIComponent(id) + '/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nickname: item.nickname, message: item.message })
         }).then(function (data) {
           return toItem(data.item || {});
         });
