@@ -24,7 +24,7 @@
   var DEFAULT_TEXT = {
     composerTitle: '写一条留言',
     composerSub: '不用登录，留下想说的话就好',
-    nickPlaceholder: '昵称（选填）',
+    nickPlaceholder: '昵称（必填）',
     placeholder: '想说的话…（最多 ' + MAX_LEN + ' 字）',
     submit: '发布留言',
     publishing: '发布中…',
@@ -178,6 +178,12 @@
 
     function publish() {
       if (publishing) return;
+      var nickname = (nickInput.value || '').trim().slice(0, MAX_NICK);
+      if (!nickname) {
+        setTip('先填写昵称再发布吧～', true);
+        nickInput.focus();
+        return;
+      }
       var message = (msgInput.value || '').trim();
       if (!message) {
         setTip('先写点内容再发布吧～', true);
@@ -186,7 +192,7 @@
       }
       if (message.length > MAX_LEN) message = message.slice(0, MAX_LEN);
       var item = {
-        nickname: (nickInput.value || '').trim().slice(0, MAX_NICK) || '匿名访客',
+        nickname: nickname,
         message: message
       };
 
@@ -286,13 +292,17 @@
 
     function submitReply(item, rawMsg, rawNick) {
       if (replyBusy) return;
+      var nickname = (rawNick || '').trim().slice(0, REPLY_NICK_MAX);
+      if (!nickname) {
+        setTip('先填写昵称再回复吧～', true);
+        return;
+      }
       var message = (rawMsg || '').trim();
       if (!message) {
         setTip('先写点回复内容吧～', true);
         return;
       }
       if (message.length > REPLY_MAX) message = message.slice(0, REPLY_MAX);
-      var nickname = (rawNick || '').trim().slice(0, REPLY_NICK_MAX) || '匿名访客';
 
       replyBusy = true;
       setTip('', false);
@@ -403,7 +413,7 @@
       nick.type = 'text';
       nick.className = 'gb-reply-nick';
       nick.maxLength = REPLY_NICK_MAX;
-      nick.placeholder = '昵称（选填）';
+      nick.placeholder = '昵称（必填）';
       nick.autocomplete = 'off';
       nick.setAttribute('aria-label', '回复昵称');
       nick.value = draft.nickname || '';

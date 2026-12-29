@@ -1,7 +1,7 @@
 /**
  * 画画留言板（涂鸦墙）
  * 页面：source/guestbook/index.md 的「画画板」标签里（<div id="doodle-wall"></div>）
- * 负责：画笔 / 橡皮擦 / 颜色 / 粗细 / 撤销 / 清空 / 发布 / 涂鸦墙展示 / 大图预览
+ * 负责：画笔 / 橡皮擦 / 颜色 / 粗细 / 撤销 / 清空 / 发布 / 涂鸦墙展示 / 大图预览 / 画作评论
  * 存储由 /js/board-config.js 与 /js/board-store.js 统一管理：local（本地演示）或 cloudflare（云端共享）
  */
 (function () {
@@ -46,7 +46,7 @@
     '</div>',
     '<div class="dw-board"><canvas class="dw-canvas" width="640" height="480" aria-label="涂鸦画布"></canvas></div>',
     '<div class="dw-meta">',
-    '<input class="dw-nick" type="text" maxlength="16" placeholder="昵称（选填）" autocomplete="off" aria-label="昵称">',
+    '<input class="dw-nick" type="text" maxlength="16" placeholder="昵称（必填）" autocomplete="off" aria-label="昵称">',
     '<input class="dw-msg" type="text" maxlength="50" placeholder="附一句话（选填）" autocomplete="off" aria-label="留言">',
     '<button type="button" class="dw-submit"><i class="fas fa-paper-plane"></i>发布画作</button>',
     '</div>',
@@ -99,6 +99,11 @@
   var lastPoint = null;
   var publishing = false;
   var items = [];
+  var openComments = {}; // 展开评论区的画作 id
+  var focusCommentId = ''; // 下一次渲染后聚焦评论输入框的画作 id
+  var commentDrafts = {}; // 画作 id -> { nickname, message }
+  var commentBusy = {}; // 画作 id -> 提交中
+  var panelNotice = {}; // 画作 id -> { text, isError }
 
   function paintWhite() {
     ctx.fillStyle = '#ffffff';
@@ -253,8 +258,14 @@
       setTip('画布还是空白的，先画点什么再发布吧～', true);
       return;
     }
+    var nickname = (nickInput.value || '').trim().slice(0, 16);
+    if (!nickname) {
+      setTip('先填写昵称再发布画作吧～', true);
+      nickInput.focus();
+      return;
+    }
     var item = {
-      nickname: (nickInput.value || '').trim().slice(0, 16) || '匿名访客',
+      nickname: nickname,
       message: (msgInput.value || '').trim().slice(0, 50),
       image: canvas.toDataURL('image/jpeg', 0.82)
     };
@@ -310,6 +321,174 @@
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
+  function makeEl(tag, className, content) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content !== undefined) node.textContent = content;
+    return node;
+  }
+
+  function submitDoodleComment(item, rawNick, rawMsg, panel) {
+    if (commentBusy[item.id]) return;
+    var tip = panel.querySelector('.dw-ctip');
+    function showErr(text) {
+      if (!tip) return;
+      tip.textContent = text;
+      tip.classList.add('is-error');
+      tip.hidden = false;
+    }
+    var nickname = (rawNick || '').trim().slice(0, 20);
+    if (!nickname) {
+      showErr('先填写昵称再评论吧～');
+      var n = panel.querySelector('.dw-cnick');
+      if (n) n.focus();
+      return;
+    }
+    var message = (rawMsg || '').trim();
+    if (!message) {
+      showErr('先写点评论内容吧～');
+      var m = panel.querySelector('.dw-cmsg');
+      if (m) m.focus();
+      return;
+    }
+    if (message.length > 200) message = message.slice(0, 200);
+
+    commentBusy[item.id] = true;
+    var sendBtn = panel.querySelector('.dw-csend');
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>发送中…';
+    }
+    if (tip) tip.hidden = true;
+
+    backend
+      .addComment(item.id, { nickname: nickname, message: message })
+      .then(function (rec) {
+        delete commentBusy[item.id];
+        if (!Array.isArray(item.comments)) item.comments = [];
+        item.comments.push(rec);
+        delete commentDrafts[item.id];
+        panelNotice[item.id] = { text: '评论发布成功！', isError: false };
+        renderWall();
+      })
+      .catch(function (err) {
+        delete commentBusy[item.id];
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>发送';
+        }
+        showErr('评论失败：' + (err && err.message ? err.message : '网络异常'));
+      });
+  }
+
+  function buildCommentPanel(item) {
+    var panel = makeEl('section', 'dw-cpanel');
+    panel.setAttribute('data-doodle-id', item.id);
+
+    var list = makeEl('div', 'dw-cpanel-list');
+    var comments = Array.isArray(item.comments) ? item.comments : [];
+    if (!comments.length) {
+      list.appendChild(makeEl('p', 'dw-citem-empty', '还没有评论，来说两句吧～'));
+    } else {
+      comments.forEach(function (c) {
+        var row = makeEl('div', 'dw-citem');
+        var head = makeEl('div', 'dw-citem-head');
+        head.appendChild(makeEl('span', 'dw-citem-name', (c.nickname || '').trim() || '匿名访客'));
+        var t = formatTime(c.createdAt);
+        if (t) head.appendChild(makeEl('time', 'dw-citem-time', t));
+        row.appendChild(head);
+        row.appendChild(makeEl('p', 'dw-citem-text', (c.message || '').trim()));
+        if (backend.canDelete) {
+          var del = makeEl('button', 'dw-citem-del');
+          del.type = 'button';
+          del.title = '删除这条评论';
+          del.setAttribute('aria-label', '删除评论');
+          del.innerHTML = '<i class="fas fa-xmark"></i>';
+          del.addEventListener('click', function () {
+            if (!window.confirm('确定删除这条评论吗？删除后无法恢复。')) return;
+            backend
+              .removeComment(item.id, c.id)
+              .then(function () {
+                item.comments = (item.comments || []).filter(function (x) {
+                  return x.id !== c.id;
+                });
+                renderWall();
+              })
+              .catch(function (err) {
+                setTip('删除评论失败：' + (err && err.message ? err.message : '未知错误'), true);
+              });
+          });
+          row.appendChild(del);
+        }
+        list.appendChild(row);
+      });
+    }
+    panel.appendChild(list);
+
+    var tip = makeEl('p', 'dw-ctip');
+    tip.hidden = true;
+    var notice = panelNotice[item.id];
+    if (notice) {
+      delete panelNotice[item.id];
+      tip.textContent = notice.text;
+      tip.classList.toggle('is-error', !!notice.isError);
+      tip.hidden = false;
+    }
+
+    var form = makeEl('form', 'dw-cform');
+    var draft = commentDrafts[item.id] || { nickname: '', message: '' };
+
+    var nick = document.createElement('input');
+    nick.type = 'text';
+    nick.className = 'dw-cnick';
+    nick.maxLength = 20;
+    nick.placeholder = '昵称（必填）';
+    nick.autocomplete = 'off';
+    nick.setAttribute('aria-label', '评论昵称');
+    nick.value = draft.nickname || '';
+
+    var msg = document.createElement('input');
+    msg.type = 'text';
+    msg.className = 'dw-cmsg';
+    msg.maxLength = 200;
+    msg.placeholder = '写评论…（最多 200 字）';
+    msg.autocomplete = 'off';
+    msg.setAttribute('aria-label', '评论内容');
+    msg.value = draft.message || '';
+
+    function saveDraft() {
+      commentDrafts[item.id] = { nickname: nick.value, message: msg.value };
+    }
+    nick.addEventListener('input', saveDraft);
+    msg.addEventListener('input', saveDraft);
+
+    var send = makeEl('button', 'dw-csend');
+    send.type = 'submit';
+    send.innerHTML = '<i class="fas fa-paper-plane"></i>发送';
+    form.appendChild(nick);
+    form.appendChild(msg);
+    form.appendChild(send);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitDoodleComment(item, nick.value, msg.value, panel);
+    });
+    panel.appendChild(form);
+    panel.appendChild(tip);
+
+    if (focusCommentId === item.id) {
+      focusCommentId = '';
+      setTimeout(function () {
+        try {
+          msg.focus();
+        } catch (err) {
+          /* 忽略 */
+        }
+      }, 0);
+    }
+
+    return panel;
+  }
+
   function renderWall() {
     listEl.innerHTML = '';
     countEl.textContent = items.length ? '共 ' + items.length + ' 张' : '';
@@ -325,8 +504,7 @@
       var src = safeImage(item.image);
       if (!src) return;
 
-      var card = document.createElement('div');
-      card.className = 'dw-card';
+      var card = makeEl('div', 'dw-card');
 
       var img = document.createElement('img');
       img.src = src;
@@ -337,28 +515,42 @@
       });
       card.appendChild(img);
 
-      var info = document.createElement('div');
-      info.className = 'dw-card-info';
+      var info = makeEl('div', 'dw-card-info');
 
-      var name = document.createElement('div');
-      name.className = 'dw-card-name';
-      name.textContent = item.nickname || '匿名访客';
+      var name = makeEl('div', 'dw-card-name', item.nickname || '匿名访客');
       info.appendChild(name);
 
       if (item.message) {
-        var msg = document.createElement('div');
-        msg.className = 'dw-card-msg';
-        msg.textContent = item.message;
-        info.appendChild(msg);
+        info.appendChild(makeEl('div', 'dw-card-msg', item.message));
       }
 
       var timeText = formatTime(item.createdAt);
       if (timeText) {
-        var time = document.createElement('div');
-        time.className = 'dw-card-time';
-        time.textContent = timeText;
-        info.appendChild(time);
+        info.appendChild(makeEl('div', 'dw-card-time', timeText));
       }
+
+      // 评论按钮：显示评论数量，点击展开 / 收起评论区
+      var comments = Array.isArray(item.comments) ? item.comments : [];
+      var actions = makeEl('div', 'dw-card-actions');
+      var cmtBtn = makeEl('button', 'dw-cmt-btn' + (openComments[item.id] ? ' is-open' : ''));
+      cmtBtn.type = 'button';
+      cmtBtn.title = '查看 / 发表评论';
+      cmtBtn.setAttribute('aria-expanded', openComments[item.id] ? 'true' : 'false');
+      cmtBtn.innerHTML = '<i class="fas fa-comment-dots"></i><span>评论</span>';
+      if (comments.length) cmtBtn.appendChild(makeEl('span', 'dw-cmt-count', String(comments.length)));
+      cmtBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (openComments[item.id]) {
+          delete openComments[item.id];
+        } else {
+          openComments[item.id] = true;
+          focusCommentId = item.id;
+        }
+        renderWall();
+      });
+      actions.appendChild(cmtBtn);
+      info.appendChild(actions);
+
       card.appendChild(info);
 
       if (backend.canDelete) {
@@ -377,6 +569,8 @@
               items = items.filter(function (x) {
                 return x.id !== item.id;
               });
+              delete openComments[item.id];
+              delete commentDrafts[item.id];
               renderWall();
             })
             .catch(function (err) {
@@ -387,6 +581,10 @@
       }
 
       listEl.appendChild(card);
+
+      if (openComments[item.id]) {
+        listEl.appendChild(buildCommentPanel(item));
+      }
     });
   }
 

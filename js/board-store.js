@@ -2,7 +2,8 @@
  * 留言板 / 画画留言板共用的存储适配层
  * 对外暴露 createBoardStore(section)：
  *   section = 'guestbook'、'doodle' 或 'post'（文章评论，需额外传 { postId }）
- * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id), like(id, liked), reply(id, item) }
+ * 返回 { mode, canDelete, note, showModeTip, list(), add(item), remove(id), like(id, liked), reply(id, item),
+ *        addComment(doodleId, item), removeComment(doodleId, commentId) }
  * 存储方式由 /js/board-config.js 里的 storage 决定：local（localStorage）或 cloudflare（Cloudflare Worker + D1）
  */
 (function (global) {
@@ -114,22 +115,26 @@
               createdAt: x.createdAt || '',
               likes: Number(x.likes) || 0,
               liked: !!x.liked,
-              replies: Array.isArray(x.replies) ? x.replies : []
+              replies: Array.isArray(x.replies) ? x.replies : [],
+              comments: Array.isArray(x.comments) ? x.comments : []
             };
           })
         );
       },
       add: function (item) {
         return new Promise(function (resolve, reject) {
+          var nickname = String(item.nickname || '').trim();
+          if (!nickname) return reject(new Error('请先填写昵称'));
           var rec = {
             id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-            nickname: item.nickname,
+            nickname: nickname,
             message: item.message,
             image: item.image || '',
             createdAt: new Date().toISOString(),
             likes: 0,
             liked: false,
-            replies: []
+            replies: [],
+            comments: []
           };
           var list = read();
           list.unshift(rec);
@@ -174,16 +179,67 @@
               if (x.id === id) rec = x;
             });
             if (!rec) return reject(new Error('这条内容已经不存在了'));
+            var nickname = String(item.nickname || '').trim();
+            if (!nickname) return reject(new Error('请先填写昵称'));
             if (!Array.isArray(rec.replies)) rec.replies = [];
             var r = {
               id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-              nickname: item.nickname || '匿名访客',
+              nickname: nickname,
               message: item.message || '',
               createdAt: new Date().toISOString()
             };
             rec.replies.push(r);
             write(list);
             resolve(r);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+      addComment: function (doodleId, item) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var nickname = String(item.nickname || '').trim();
+            if (!nickname) return reject(new Error('请先填写昵称'));
+            var message = String(item.message || '').trim();
+            if (!message) return reject(new Error('评论内容不能为空'));
+            var list = read();
+            var rec = null;
+            list.forEach(function (x) {
+              if (x.id === doodleId) rec = x;
+            });
+            if (!rec) return reject(new Error('这张画作已经不存在了'));
+            if (!Array.isArray(rec.comments)) rec.comments = [];
+            var cmt = {
+              id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+              nickname: nickname,
+              message: message,
+              createdAt: new Date().toISOString()
+            };
+            rec.comments.push(cmt);
+            write(list);
+            resolve(cmt);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+      removeComment: function (doodleId, commentId) {
+        return new Promise(function (resolve, reject) {
+          try {
+            var list = read();
+            var rec = null;
+            list.forEach(function (x) {
+              if (x.id === doodleId) rec = x;
+            });
+            if (!rec) return reject(new Error('这张画作已经不存在了'));
+            if (Array.isArray(rec.comments)) {
+              rec.comments = rec.comments.filter(function (c) {
+                return c.id !== commentId;
+              });
+            }
+            write(list);
+            resolve();
           } catch (err) {
             reject(err);
           }
@@ -254,17 +310,18 @@
         );
     }
 
+    function mapComment(r) {
+      return {
+        id: r.id || '',
+        nickname: r.nickname || '',
+        message: r.message || '',
+        createdAt: r.createdAt || ''
+      };
+    }
+
     function toItem(o) {
-      var replies = Array.isArray(o.replies)
-        ? o.replies.map(function (r) {
-            return {
-              id: r.id || '',
-              nickname: r.nickname || '',
-              message: r.message || '',
-              createdAt: r.createdAt || ''
-            };
-          })
-        : [];
+      var replies = Array.isArray(o.replies) ? o.replies.map(mapComment) : [];
+      var comments = Array.isArray(o.comments) ? o.comments.map(mapComment) : [];
       return {
         id: o.id,
         nickname: o.nickname || '',
@@ -273,7 +330,8 @@
         createdAt: o.createdAt || '',
         likes: Number(o.likes) || 0,
         liked: !!o.liked,
-        replies: replies
+        replies: replies,
+        comments: comments
       };
     }
 
@@ -316,6 +374,32 @@
           body: JSON.stringify({ nickname: item.nickname, message: item.message })
         }).then(function (data) {
           return toItem(data.item || {});
+        });
+      },
+      addComment: function (doodleId, item) {
+        return request(url + '/' + encodeURIComponent(doodleId) + '/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nickname: item.nickname, message: item.message })
+        }).then(function (data) {
+          return mapComment(data.item || {});
+        });
+      },
+      removeComment: function (doodleId, commentId) {
+        var token2 = getAdminToken();
+        if (!token2) return Promise.reject(new Error('请先点击「管理员」输入口令'));
+        return request(
+          url + '/' + encodeURIComponent(doodleId) + '/comments/' + encodeURIComponent(commentId),
+          {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer ' + token2 }
+          }
+        ).catch(function (err) {
+          if (err && (err.status === 401 || err.status === 503)) {
+            setAdminToken('');
+            notifyAdminChange();
+          }
+          throw err;
         });
       },
       // 只有输入管理员口令后才允许删除；删除失败（口令过期/错误）时自动退出管理员模式
