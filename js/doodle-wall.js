@@ -1,6 +1,6 @@
 /**
  * 画画留言板（涂鸦墙）
- * 页面：source/doodle/index.md（里面只有 <div id="doodle-wall"></div>）
+ * 页面：source/guestbook/index.md 的「画画板」标签里（<div id="doodle-wall"></div>）
  * 负责：画笔 / 橡皮擦 / 颜色 / 粗细 / 撤销 / 清空 / 发布 / 涂鸦墙展示 / 大图预览
  * 存储由 /js/board-config.js 与 /js/board-store.js 统一管理：local（本地演示）或 cloudflare（云端共享）
  */

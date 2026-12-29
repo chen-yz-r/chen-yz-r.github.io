@@ -1,5 +1,5 @@
 /**
- * 留言板 & 画画留言板的存储配置
+ * 留言板（文字留言 + 画画板）的存储配置
  * ------------------------------------------------------------
  * storage: 'local'       —— 本地演示：留言 / 画作只存在当前浏览器（localStorage），
  *                           只有自己能看到，不需要任何账号。
@@ -25,10 +25,10 @@ window.BOARD_CONFIG = {
 
   cloudflare: {
     // Worker 的访问地址：绑了自定义域名就填自定义域名；测试阶段也可先填 https://xxx.workers.dev
-    baseURL: ''
+    baseURL: 'https://api.rxia.top'
   },
 
-  // 文字留言板（/guestbook/）
+  // 文字留言（/guestbook/ 页面的「文字留言」标签）
   guestbook: {
     localKey: 'rxia-guestbook-v1',
     localLimit: 100,
@@ -36,7 +36,7 @@ window.BOARD_CONFIG = {
     limit: 100
   },
 
-  // 画画留言板（/doodle/）
+  // 画画板（/guestbook/ 页面的「画画板」标签）
   doodle: {
     localKey: 'rxia-doodle-wall-v1',
     localLimit: 24,

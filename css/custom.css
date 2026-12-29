@@ -1,6 +1,6 @@
 /* ==========================================================================
    自定义样式 —— 由 _config.butterfly.yml 的 inject.head 全局引入
-   ① 页脚「站点运行时间」  ② 留言板（/guestbook/）  ③ 画画留言板（/doodle/）
+   ① 页脚「站点运行时间」  ② 留言板（/guestbook/，文字留言 + 画画板）  ③ 画画板样式
    ========================================================================== */
 
 /* ---------------------------- 1. 页脚运行时间 ---------------------------- */
@@ -21,40 +21,76 @@
   color: #fff;
 }
 
-/* ---------------------------- 2. 文字留言板（/guestbook/） ---------------------------- */
-.board-switch {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 14px;
+/* ---------------------------- 2. 留言板（/guestbook/）：文字留言 + 画画板 ---------------------------- */
+/* 页面内功能切换标签 */
+.board-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  margin: 0 0 16px;
+  background: rgba(176, 141, 85, 0.08);
+  border: 1px solid rgba(176, 141, 85, 0.22);
+  border-radius: 999px;
 }
-.board-switch a {
+.board-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #8a6a37 !important;
-  text-decoration: none !important;
-  background: rgba(176, 141, 85, 0.1);
-  border: 1px solid rgba(176, 141, 85, 0.28);
+  padding: 8px 20px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #8a6a37;
+  background: transparent;
+  border: none;
   border-radius: 999px;
-  transition: all 0.2s;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s, box-shadow 0.2s;
 }
-.board-switch a:hover {
-  color: #fff !important;
-  background: #a07d45;
-  border-color: #a07d45;
+.board-tab i {
+  font-size: 13px;
 }
-[data-theme='dark'] .board-switch a {
-  color: #d9bb7a !important;
-  background: rgba(217, 187, 122, 0.1);
-  border-color: rgba(217, 187, 122, 0.28);
+.board-tab:hover {
+  color: #6f5226;
+  background: rgba(176, 141, 85, 0.12);
 }
-[data-theme='dark'] .board-switch a:hover {
-  color: #1d1a15 !important;
-  background: #d9bb7a;
-  border-color: #d9bb7a;
+.board-tab.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, #a07d45, #7f5f30);
+  box-shadow: 0 4px 12px rgba(160, 125, 69, 0.28);
+}
+[data-theme='dark'] .board-tabs {
+  background: rgba(217, 187, 122, 0.08);
+  border-color: rgba(217, 187, 122, 0.22);
+}
+[data-theme='dark'] .board-tab {
+  color: #d9bb7a;
+}
+[data-theme='dark'] .board-tab:hover {
+  color: #f1dfb8;
+  background: rgba(217, 187, 122, 0.12);
+}
+[data-theme='dark'] .board-tab.is-active {
+  color: #1d1a15;
+  background: linear-gradient(135deg, #d9bb7a, #b08d55);
+}
+.board-panel[hidden] {
+  display: none !important;
+}
+@media (max-width: 768px) {
+  .board-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .board-tab {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 8px 10px;
+  }
 }
 
 #guestbook {
@@ -369,25 +405,29 @@
   }
 }
 
-/* ---------------------------- 3. 画画留言板（/doodle/） ---------------------------- */
+/* ---------------------------- 3. 画画板（留言板页面内的「画画板」功能） ---------------------------- */
 #doodle-wall {
   --dw-bg: var(--card-bg, #fff);
   --dw-text: var(--font-color, #4c4948);
   --dw-title: var(--text-highlight-color, #4c4948);
   --dw-border: var(--hr-border, #e3e8f7);
-  --dw-soft: rgba(73, 177, 245, 0.08);
+  --dw-soft: rgba(176, 141, 85, 0.07);
   --dw-muted: #9aa4b2;
-  --dw-accent: #49b1f5;
-  --dw-accent-2: #00c4b6;
-  --dw-shadow: 0 6px 18px rgba(73, 177, 245, 0.12);
+  --dw-accent: #a07d45;
+  --dw-accent-2: #7f5f30;
+  --dw-btn-text: #fff;
+  --dw-shadow: 0 6px 18px rgba(120, 96, 56, 0.1);
   margin: 4px 0 20px;
   color: var(--dw-text);
   font-size: 14px;
 }
 [data-theme='dark'] #doodle-wall {
   --dw-border: rgba(255, 255, 255, 0.14);
-  --dw-soft: rgba(255, 255, 255, 0.06);
+  --dw-soft: rgba(217, 187, 122, 0.08);
   --dw-muted: #8b93a3;
+  --dw-accent: #d9bb7a;
+  --dw-accent-2: #b08d55;
+  --dw-btn-text: #1d1a15;
   --dw-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 #doodle-wall * {
@@ -454,7 +494,7 @@
   border-color: var(--dw-accent);
 }
 #doodle-wall .dw-tool.is-active {
-  color: #fff;
+  color: var(--dw-btn-text, #fff);
   background: linear-gradient(135deg, var(--dw-accent), var(--dw-accent-2));
   border-color: transparent;
 }
@@ -508,7 +548,7 @@
 #doodle-wall .dw-nick:focus,
 #doodle-wall .dw-msg:focus {
   border-color: var(--dw-accent);
-  box-shadow: 0 0 0 3px rgba(73, 177, 245, 0.15);
+  box-shadow: 0 0 0 3px rgba(176, 141, 85, 0.16);
 }
 #doodle-wall .dw-nick::placeholder,
 #doodle-wall .dw-msg::placeholder {
@@ -521,17 +561,17 @@
   font-size: 14px;
   font-family: inherit;
   font-weight: 600;
-  color: #fff;
+  color: var(--dw-btn-text, #fff);
   background: linear-gradient(135deg, var(--dw-accent), var(--dw-accent-2));
   border: none;
   border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(73, 177, 245, 0.3);
+  box-shadow: 0 4px 12px rgba(160, 125, 69, 0.28);
   transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
 }
 #doodle-wall .dw-submit:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(73, 177, 245, 0.4);
+  box-shadow: 0 6px 16px rgba(160, 125, 69, 0.36);
 }
 #doodle-wall .dw-submit:disabled {
   opacity: 0.6;
@@ -564,7 +604,7 @@
 }
 #doodle-wall .dw-mode-note {
   color: var(--dw-text);
-  background: rgba(73, 177, 245, 0.1);
+  background: rgba(176, 141, 85, 0.1);
   border-left: 3px solid var(--dw-accent);
 }
 

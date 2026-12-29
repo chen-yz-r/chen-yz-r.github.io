@@ -1,6 +1,6 @@
 /**
  * 文字留言板
- * 页面：source/guestbook/index.md（里面只有 <div id="guestbook"></div>）
+ * 页面：source/guestbook/index.md 的「文字留言」标签里（<div id="guestbook"></div>）
  * 负责：昵称 / 留言输入、字数统计、发布、留言列表、本地模式删除
  * 存储位置由 /js/board-config.js 决定：local（本地演示）或 cloudflare（云端共享）
  */
