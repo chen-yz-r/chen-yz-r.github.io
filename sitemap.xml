@@ -2,6 +2,24 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://rxia.top/categories/index.html</loc>
+    
+    <lastmod>2027-01-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://rxia.top/tags/index.html</loc>
+    
+    <lastmod>2027-01-01</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://rxia.top/2026/12/29/my-build-log/</loc>
     
     <lastmod>2027-01-01</lastmod>
@@ -38,24 +56,6 @@
   </url>
   
   <url>
-    <loc>https://rxia.top/categories/index.html</loc>
-    
-    <lastmod>2026-12-23</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://rxia.top/tags/index.html</loc>
-    
-    <lastmod>2026-12-23</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
     <loc>https://rxia.top/2026/12/22/hello-blog/</loc>
     
     <lastmod>2026-12-22</lastmod>
@@ -72,6 +72,13 @@
     <priority>1.0</priority>
   </url>
 
+  
+  <url>
+    <loc>https://rxia.top/tags/%E9%9A%8F%E7%AC%94/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.2</priority>
+  </url>
   
   <url>
     <loc>https://rxia.top/tags/%E5%BB%BA%E7%AB%99%E6%97%A5%E5%BF%97/</loc>
@@ -96,13 +103,6 @@
   
   <url>
     <loc>https://rxia.top/tags/cloudflare/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  
-  <url>
-    <loc>https://rxia.top/tags/%E9%9A%8F%E7%AC%94/</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.2</priority>
